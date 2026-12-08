@@ -6,187 +6,198 @@
 <meta name="color-scheme" content="dark light">
 <title>LavaDJ · Cabina de radio</title>
 <style>
-  :root { color-scheme:dark; --bg:#171918; --card:#202320; --raised:#2b2f29; --fg:#ebeee4; --mut:#a9b09f; --line:#3b4035; --acc:#f8ba58; --soft:#3c3120; --ok:#a0c5ab; --warn:#f8ba58; --bad:#e8a49b; --radius:5px; }
-  @media (prefers-color-scheme:light) { :root { color-scheme:light; --bg:#efeee9; --card:#faf9f5; --raised:#e6e5df; --fg:#242820; --mut:#64675d; --line:#cfd1c6; --acc:#a95200; --soft:#fff0cf; --ok:#32614b; --warn:#966016; --bad:#9d3e36; } }
+  :root { color-scheme:dark; --bg:#121211; --bg2:#1b1b19; --line:#2a2a27; --line2:#3d3d38; --fg:#eeede6; --mut:#8e8c83; --dim:#57554f; --acc:#ff6a1a; --ok:#a3c99c; --warn:#e9b44c; --bad:#ff8a80; --disp:Bahnschrift,"DIN Alternate","DIN 2014",Barlow,"Archivo Narrow",system-ui,sans-serif; --mono:"Cascadia Mono","JetBrains Mono",ui-monospace,Consolas,monospace; }
+  @media (prefers-color-scheme:light) { :root { color-scheme:light; --bg:#ecebe5; --bg2:#e2e1da; --line:#d0cec6; --line2:#b4b2a9; --fg:#1a1a18; --mut:#615f58; --dim:#9b998f; --acc:#d24800; --ok:#2e6a39; --warn:#8f5c0c; --bad:#b3261e; } }
   * { box-sizing:border-box; }
-  body { margin:0; padding:0 32px 28px; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
-  main { max-width:1180px; margin:0 auto; min-width:0; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 var(--disp); -webkit-font-smoothing:antialiased; }
+  main { max-width:1240px; margin:0 auto; padding:0 40px 40px; min-width:0; }
   h1,h2,h3,p { margin:0; }
-  button,input,select { font:inherit; }
+  button,input,select { font:inherit; color:inherit; }
   button,select,summary { touch-action:manipulation; }
-  button { display:inline-flex; align-items:center; justify-content:center; gap:8px; max-width:100%; padding:10px 14px; border:1px solid var(--line); border-radius:var(--radius); background:var(--card); color:var(--fg); cursor:pointer; line-height:1.4; overflow-wrap:anywhere; }
-  button:hover:not(:disabled) { background:var(--raised); }
-  button:disabled { opacity:.5; cursor:not-allowed; }
-  button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible { outline:2px solid var(--acc); outline-offset:4px; }
-  select { width:100%; min-width:0; max-width:100%; padding:9px 32px 9px 10px; border:1px solid var(--line); border-radius:var(--radius); background:var(--card); color:var(--fg); }
-  svg { width:18px; height:18px; flex-shrink:0; }
+  svg { width:16px; height:16px; flex-shrink:0; }
   [hidden] { display:none!important; }
   small,.small { font-size:13px; color:var(--mut); }
-  .mono { font-family:ui-monospace,"Cascadia Code",Consolas,monospace; font-variant-numeric:tabular-nums; }
-  .top { min-height:104px; display:flex; justify-content:space-between; align-items:center; gap:24px; padding:22px 0; border-bottom:1px solid var(--line); }
-  .brand { display:flex; align-items:center; gap:13px; }
-  .brand-mark { width:43px; height:43px; display:grid; place-items:center; background:var(--fg); color:var(--bg); border-radius:var(--radius); }
-  .brand-mark svg { width:27px; height:27px; }
-  .brand-name { font-size:25px; font-weight:700; letter-spacing:-1px; line-height:1.2; }
-  .brand-name span { color:var(--acc); }
-  .brand p { margin-top:3px; font-size:13px; color:var(--mut); }
-  #usuario { color:var(--mut); font-size:13px; text-align:right; overflow-wrap:anywhere; min-width:0; }
-  .station-bar { display:flex; flex-wrap:wrap; align-items:center; gap:12px 24px; padding:18px 0; font-size:13px; }
-  .onair { display:inline-flex; align-items:center; gap:9px; color:var(--acc); letter-spacing:.08em; font-weight:600; }
-  .dot { display:inline-block; width:8px; height:8px; flex-shrink:0; border-radius:50%; background:var(--mut); }
-  .dot.ok { background:var(--ok); } .dot.warn { background:var(--warn); } .dot.bad { background:var(--bad); }
+  code { font-family:var(--mono); font-size:.92em; }
+  .mono { font-family:var(--mono); font-variant-numeric:tabular-nums; }
+  .lbl,.control-label,.pais,.lyrics-foot,.letra summary h2 { font:500 11px/1.4 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--mut); }
+  button { display:inline-flex; align-items:center; justify-content:center; gap:8px; max-width:100%; padding:9px 14px; border:1px solid var(--line2); border-radius:2px; background:transparent; cursor:pointer; font:500 12px/1.4 var(--mono); letter-spacing:.08em; text-transform:uppercase; overflow-wrap:anywhere; }
+  button:hover:not(:disabled) { border-color:var(--fg); }
+  button:active:not(:disabled) { background:var(--bg2); }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  :is(button,summary,input,select):focus-visible { outline:2px solid var(--acc); outline-offset:3px; }
+  select { appearance:none; width:100%; min-width:0; padding:9px 34px 9px 11px; border:1px solid var(--line2); border-radius:2px; background:var(--bg2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238e8c83' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 12px center/10px; font-size:14px; cursor:pointer; }
+  select:disabled { opacity:.5; cursor:not-allowed; }
+  .mast { display:flex; align-items:center; justify-content:space-between; gap:24px; min-height:76px; border-bottom:1px solid var(--line); }
+  .brand { display:flex; align-items:baseline; gap:14px; min-width:0; }
+  .brand-name { font-size:22px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+  .mast-right { display:flex; align-items:center; gap:20px; min-width:0; }
+  #usuario { color:var(--mut); font-size:12px; overflow-wrap:anywhere; min-width:0; }
+  .onair { display:inline-flex; align-items:center; gap:9px; padding:6px 11px; border:1px solid var(--line2); border-radius:2px; color:var(--mut); font:600 11px/1.3 var(--mono); letter-spacing:.12em; text-transform:uppercase; }
+  .onair:has(.dot.ok) { color:var(--acc); border-color:var(--acc); }
+  .onair:has(.dot.warn) { color:var(--warn); border-color:var(--warn); }
+  .onair:has(.dot.bad) { color:var(--bad); border-style:dashed; }
+  .dot { display:inline-block; width:7px; height:7px; flex-shrink:0; border-radius:1px; background:var(--dim); }
+  .dot.ok { background:var(--acc); box-shadow:0 0 8px var(--acc); animation:lamp 2.4s ease-in-out infinite; } .dot.warn { background:var(--warn); } .dot.bad { background:transparent; border:1px solid var(--bad); }
+  @keyframes lamp { 50% { opacity:.55; } }
+  .strip { display:flex; flex-wrap:wrap; align-items:center; gap:10px 24px; padding:13px 0; border-bottom:1px solid var(--line); font:12px/1.5 var(--mono); }
   #canal { min-width:0; overflow-wrap:anywhere; }
-  .station-status { margin-left:auto; color:var(--mut); font-size:12px; }
-  #elegirServidor { display:flex; align-items:center; gap:9px; margin-left:auto; max-width:100%; }
-  #elegirServidor label { font-size:12px; color:var(--mut); }
-  #selectorServidor { max-width:260px; font-size:13px; padding-top:6px; padding-bottom:6px; }
-  .banner { background:var(--soft); border:1px solid var(--line); border-left:3px solid var(--acc); border-radius:var(--radius); padding:14px 17px; margin-bottom:18px; font-size:14px; overflow-wrap:anywhere; }
-  .banner strong { display:block; font-weight:600; margin-bottom:3px; }
-  .grid { display:grid; grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr); gap:16px; }
-  .panel { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); min-width:0; }
-  .section-head { display:flex; align-items:center; justify-content:space-between; gap:15px; padding:16px 21px; border-bottom:1px solid var(--line); min-width:0; }
-  .section-head h2 { display:flex; align-items:center; gap:9px; font-size:12px; font-weight:650; letter-spacing:.08em; text-transform:uppercase; }
-  .now { padding:26px 27px 21px; }
-  .eyebrow { display:flex; align-items:center; gap:8px; color:var(--mut); font-size:12px; text-transform:uppercase; letter-spacing:.1em; }
-  #cancion { font-size:clamp(32px,4vw,48px); letter-spacing:-1.8px; font-weight:580; line-height:1.14; margin:18px 0 13px; overflow-wrap:anywhere; }
-  .queue { display:flex; align-items:center; gap:7px; color:var(--mut); font-size:13px; }
-  #progreso { height:5px; background:var(--raised); border-radius:2px; overflow:hidden; margin:29px 0 9px; }
+  .station-status { margin-left:auto; }
+  #elegirServidor { display:flex; align-items:center; gap:10px; margin-left:auto; max-width:100%; }
+  #selectorServidor { max-width:280px; font:12px var(--mono); padding-top:5px; padding-bottom:5px; }
+  .banner { margin-top:20px; padding:14px 16px; border:1px solid var(--line2); background:var(--bg2); font-size:14px; overflow-wrap:anywhere; }
+  .banner strong { display:block; margin-bottom:2px; font:600 11px/1.6 var(--mono); letter-spacing:.12em; text-transform:uppercase; }
+  .stage { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr); border-bottom:1px solid var(--line); }
+  .now { display:flex; flex-direction:column; padding:48px 48px 40px 0; border-right:1px solid var(--line); min-width:0; }
+  #cancion { margin:22px 0 14px; font-size:clamp(40px,5.4vw,76px); font-weight:600; font-stretch:semi-condensed; line-height:1.02; letter-spacing:-.025em; overflow-wrap:anywhere; text-wrap:balance; }
+  .queue { color:var(--mut); font:12px/1.5 var(--mono); }
+  #progreso { height:2px; background:var(--line2); }
+  .now-foot { margin-top:auto; padding-top:56px; }
   #progresoBarra { height:100%; width:0; background:var(--acc); }
-  .times { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--mut); font-size:13px; }
+  .times { display:flex; justify-content:space-between; gap:12px; margin-top:10px; color:var(--mut); font-size:12px; }
   #posicion { color:var(--fg); }
-  .radio-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px 14px; margin-top:21px; }
-  #radio { font-size:13px; background:transparent; }
-  #radio:hover:not(:disabled) { background:var(--raised); }
-  #radioAviso { font-size:13px; overflow-wrap:anywhere; }
-  .lyrics-panel { grid-column:2; grid-row:1 / span 2; display:flex; flex-direction:column; }
-  .letra { min-width:0; flex:1; }
-  .letra summary { display:flex; align-items:center; gap:10px; cursor:pointer; list-style:none; padding:16px 21px; border-bottom:1px solid var(--line); }
+  .radio-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px 16px; margin-top:28px; }
+  #radioAviso { font-size:13px; color:var(--mut); overflow-wrap:anywhere; }
+  .lyrics-panel { display:flex; flex-direction:column; min-width:0; padding:48px 0 24px 36px; }
+  .letra { flex:1; min-width:0; }
+  .letra summary { display:flex; align-items:center; gap:10px; cursor:pointer; list-style:none; padding-bottom:4px; }
   .letra summary::-webkit-details-marker { display:none; }
-  .letra summary::after { content:'+'; color:var(--mut); margin-left:auto; font:18px/1 ui-monospace,Consolas,monospace; }
-  .letra[open] summary::after { content:'−'; }
-  .letra summary h2 { font-size:12px; font-weight:650; letter-spacing:.08em; text-transform:uppercase; }
-  #letraTit { display:block; padding:16px 23px 0; overflow-wrap:anywhere; font-size:12px; color:var(--mut); }
+  .letra summary::after { content:'Ocultar'; margin-left:auto; font:11px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
+  .letra:not([open]) summary::after { content:'Mostrar'; }
+  #letraTit { display:block; margin-top:6px; overflow-wrap:anywhere; font-size:13px; color:var(--mut); }
   #letraTit:empty { display:none; }
-  #letraCaja { position:relative; padding:24px 24px 36px; margin:0; min-height:350px; max-height:580px; overflow-y:auto; overflow-wrap:anywhere; scrollbar-width:thin; scrollbar-color:var(--line) transparent; font-size:21px; line-height:1.65; letter-spacing:-.3px; }
-  #letraCaja p { margin:0; padding:8px 0; }
-  #letraCaja:not(.sync):not(.plana) { font-size:16px; color:var(--mut); }
-  #letraCaja.sync p { color:var(--mut); transition:color .2s; }
-  #letraCaja.sync p.on { color:var(--acc); font-weight:600; border-left:2px solid var(--acc); padding-left:12px; margin-left:-14px; }
+  #letraCaja { position:relative; margin:16px 0 0; padding:24px 0 48px; min-height:340px; max-height:520px; overflow-y:auto; overflow-wrap:anywhere; scrollbar-width:none; font-size:23px; line-height:1.4; font-weight:500; font-stretch:semi-condensed; letter-spacing:-.01em; }
+  #letraCaja::-webkit-scrollbar { display:none; }
+  #letraCaja p { margin:0; padding:7px 0; }
+  #letraCaja:not(.sync):not(.plana) { font-size:15px; font-weight:400; color:var(--mut); }
+  #letraCaja.sync { mask-image:linear-gradient(transparent,#000 14%,#000 80%,transparent); }
+  #letraCaja.sync p { color:var(--dim); transition:color .25s; }
+  #letraCaja.sync p.on { color:var(--fg); }
   #letraCaja.sync p:empty::before { content:'♪'; }
   #letraCaja.plana p:empty { height:1em; }
-  .lyrics-foot { border-top:1px solid var(--line); color:var(--mut); font-size:11px; letter-spacing:.04em; padding:13px 21px; margin-top:auto; }
-  .dj-panel { grid-column:1; }
-  .badge { font:12px/1.4 ui-monospace,Consolas,monospace; background:var(--soft); color:var(--acc); padding:4px 8px; border-radius:3px; max-width:55%; overflow-wrap:anywhere; text-transform:uppercase; }
-  .dj-body { padding:21px; }
-  .volume-label { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
-  .volume-label label { font-size:14px; }
-  #volTxt { font:25px/1 ui-monospace,Consolas,monospace; letter-spacing:-1px; }
-  #vol { display:block; width:100%; margin:0; height:25px; accent-color:var(--acc); cursor:pointer; }
-  .range-ends { display:flex; justify-content:space-between; color:var(--mut); font-size:11px; margin-top:4px; }
-  #djEstado { display:block; margin-top:8px; }
-  .settings { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); gap:20px; padding-top:18px; margin-top:19px; border-top:1px solid var(--line); }
-  .control-label { display:block; margin-bottom:7px; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--mut); }
-  .voice-current { display:flex; align-items:center; gap:8px; min-height:38px; font-weight:500; overflow-wrap:anywhere; }
-  #vozDetalle { display:block; margin-top:3px; }
-  #guionistas { font-size:14px; }
-  .filter { display:flex; align-items:center; justify-content:space-between; gap:12px; border-top:1px solid var(--line); padding-top:16px; margin-top:18px; cursor:pointer; min-height:46px; }
-  .filter span { display:flex; align-items:center; gap:9px; font-size:14px; }
-  #filtro { appearance:none; position:relative; flex-shrink:0; margin:0; width:36px; height:21px; border:1px solid var(--line); border-radius:20px; background:var(--bg); cursor:pointer; }
-  #filtro::before { content:''; position:absolute; top:3px; left:3px; width:13px; height:13px; border-radius:50%; background:var(--mut); }
-  #filtro:checked { background:var(--acc); border-color:var(--acc); }
-  #filtro:checked::before { left:18px; background:#29271e; }
-  .voice-picker { border-top:1px solid var(--line); margin-top:17px; padding-top:5px; }
-  .voice-picker>summary { width:fit-content; padding:10px 0; font-size:13px; color:var(--acc); cursor:pointer; }
-  .pais { margin:17px 0 6px; font:11px/1.5 ui-monospace,Consolas,monospace; color:var(--mut); text-transform:uppercase; letter-spacing:.07em; }
-  .voz { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:9px 14px; padding:12px 0; border-bottom:1px solid var(--line); min-width:0; }
+  .lyrics-foot { padding-top:14px; border-top:1px solid var(--line); }
+  .block { padding:40px 0 0; }
+  .block-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 16px; margin-bottom:16px; }
+  .block-head h2 { font:600 11px/1.4 var(--mono); letter-spacing:.12em; text-transform:uppercase; }
+  #vozResumen { font:11px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--mut); }
+  .cells { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr); gap:1px; background:var(--line); border:1px solid var(--line); }
+  .cell { background:var(--bg); padding:22px; min-width:0; }
+  .volume-label { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; }
+  #volTxt { font:300 44px/1 var(--mono); letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
+  #vol { appearance:none; display:block; width:100%; height:30px; margin:16px 0 0; background:transparent; cursor:pointer; }
+  #vol::-webkit-slider-runnable-track { height:2px; background:var(--line2); }
+  #vol::-webkit-slider-thumb { appearance:none; width:10px; height:24px; margin-top:-11px; border-radius:1px; background:var(--fg); }
+  #vol::-moz-range-track { height:2px; background:var(--line2); }
+  #vol::-moz-range-thumb { width:10px; height:24px; border:0; border-radius:1px; background:var(--fg); }
+  #vol:disabled { opacity:.4; cursor:not-allowed; }
+  .range-ends { display:flex; justify-content:space-between; margin-top:2px; color:var(--dim); font-size:10px; }
+  #djEstado { display:block; margin-top:14px; }
+  .control-label { display:block; margin-bottom:12px; }
+  .voice-current { font-size:24px; font-weight:600; font-stretch:semi-condensed; line-height:1.15; overflow-wrap:anywhere; }
+  #vozDetalle { display:block; margin-top:6px; }
+  .filter { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:22px; padding-top:18px; border-top:1px solid var(--line); cursor:pointer; font-size:14px; }
+  #filtro { appearance:none; position:relative; flex-shrink:0; margin:0; width:38px; height:20px; border:1px solid var(--line2); border-radius:2px; background:var(--bg2); cursor:pointer; }
+  #filtro::before { content:''; position:absolute; top:3px; left:3px; width:12px; height:12px; border-radius:1px; background:var(--mut); transition:left .15s; }
+  #filtro:checked { border-color:var(--acc); }
+  #filtro:checked::before { left:21px; background:var(--acc); }
+  #filtro:disabled { opacity:.4; cursor:not-allowed; }
+  .voice-picker { border:1px solid var(--line); border-top:0; }
+  .voice-picker>summary { padding:13px 22px; cursor:pointer; list-style:none; font:500 11px/1.4 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--mut); }
+  .voice-picker>summary::-webkit-details-marker { display:none; }
+  .voice-picker>summary::before { content:'+ '; }
+  .voice-picker[open]>summary::before { content:'− '; }
+  .voice-picker>summary:hover { color:var(--fg); }
+  .voice-list { padding:0 22px 18px; }
+  .pais { margin:20px 0 4px; color:var(--dim); }
+  .voz { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 14px; padding:11px 0; border-bottom:1px solid var(--line); min-width:0; }
   .voz>span { min-width:0; overflow-wrap:anywhere; }
-  .voz .uso { color:var(--ok); font-weight:600; }
+  .voz .uso { margin-left:6px; color:var(--acc); font:11px var(--mono); letter-spacing:.08em; text-transform:uppercase; }
   .botones { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
-  .voz button { padding:7px 10px; font-size:12px; }
+  .voz button { padding:6px 10px; font-size:11px; }
   .voz progress { width:90px; accent-color:var(--acc); }
-  .sec { background:transparent; }
-  button.bad { color:var(--bad); background:transparent; border-color:var(--line); }
+  button.bad { color:var(--bad); }
+  button.bad:hover:not(:disabled) { border-color:var(--bad); }
   .err { color:var(--bad); font-size:13px; overflow-wrap:anywhere; }
   .err:not(:empty) { margin-top:10px; }
-  .news-panel { grid-column:1 / -1; }
-  .news-panel .section-head { padding-top:12px; padding-bottom:12px; }
-  .news-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; }
-  #refrescar { font-size:13px; padding:7px 9px; border-color:transparent; background:transparent; }
-  #refrescar:hover:not(:disabled) { background:var(--raised); }
+  .news-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
   #edad { color:var(--mut); font-size:12px; }
-  #titulares { display:grid; grid-template-columns:1fr 1fr; gap:18px 30px; counter-reset:titular; list-style:none; padding:23px; margin:0; }
-  #titulares:empty { padding:0; }
-  #titulares li { counter-increment:titular; display:grid; grid-template-columns:25px minmax(0,1fr); gap:10px; font-size:14px; overflow-wrap:anywhere; }
-  #titulares li::before { content:counter(titular,decimal-leading-zero); color:var(--acc); font:12px/1.9 ui-monospace,Consolas,monospace; }
-  #titulares li small { grid-column:2; color:var(--mut); font-size:11px; }
-  #titulares li.leido { color:var(--mut); }
-  #titulares li.leido>span { text-decoration:line-through; }
-  #titularesVacios,#noticiasError { margin:0; padding:18px 23px; }
+  #refrescar { padding:6px 10px; font-size:11px; }
+  #titulares { display:grid; grid-template-columns:1fr 1fr; column-gap:48px; counter-reset:titular; list-style:none; padding:0; margin:0; border-top:1px solid var(--line); }
+  #titulares li { counter-increment:titular; display:grid; grid-template-columns:34px minmax(0,1fr); gap:4px 10px; padding:14px 0; border-bottom:1px solid var(--line); font-size:15px; line-height:1.4; overflow-wrap:anywhere; }
+  #titulares li::before { content:counter(titular,decimal-leading-zero); color:var(--dim); font:12px/1.8 var(--mono); }
+  #titulares li small { grid-column:2; font:10px var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
+  #titulares li.leido { color:var(--dim); }
+  #titulares li.leido>span { text-decoration:line-through; text-decoration-color:var(--line2); }
+  #titularesVacios,#noticiasError { margin:0; padding:14px 0; }
   #noticiasError:empty { display:none; }
-  .footer { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; margin-top:18px; }
+  .footer { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; margin-top:48px; padding-top:16px; border-top:1px solid var(--line); }
   .diagnostics { flex:1; min-width:0; font-size:13px; color:var(--mut); }
-  .diagnostics>summary { width:fit-content; cursor:pointer; padding:11px 0; }
-  .diagnostic-body { margin-top:8px; padding:19px 21px; }
-  .diagnostic-body h2 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; font-weight:600; margin:20px 0 10px; }
+  .diagnostics>summary { width:fit-content; cursor:pointer; padding:8px 0; list-style:none; font:500 11px/1.4 var(--mono); letter-spacing:.12em; text-transform:uppercase; }
+  .diagnostics>summary::-webkit-details-marker { display:none; }
+  .diagnostics>summary::before { content:'+ '; } .diagnostics[open]>summary::before { content:'− '; }
+  .diagnostics>summary:hover { color:var(--fg); }
+  .diagnostic-body { margin-top:12px; max-width:760px; }
+  .diagnostic-body h2 { margin:24px 0 8px; font:600 11px/1.4 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--fg); }
   .diagnostic-body h2:first-child { margin-top:0; }
-  .row { display:flex; justify-content:space-between; gap:12px 24px; padding:5px 0; min-width:0; }
+  .row { display:flex; justify-content:space-between; gap:12px 24px; padding:6px 0; border-bottom:1px solid var(--line); min-width:0; font-family:var(--mono); font-size:12px; }
   .row span { min-width:0; overflow-wrap:anywhere; }
-  .row span:first-child { color:var(--mut); }
   .row span:last-child { color:var(--fg); text-align:right; }
   #voz { overflow-wrap:anywhere; }
-  #log { padding:14px; border:1px solid var(--line); border-radius:var(--radius); background:var(--bg); margin:0; max-height:300px; overflow-y:auto; overflow-wrap:anywhere; white-space:pre-wrap; font:12px/1.8 ui-monospace,Consolas,monospace; scrollbar-width:thin; }
-  .power { text-align:right; max-width:310px; flex-shrink:0; }
-  #parar { border-color:transparent; color:var(--bad); background:transparent; font-size:13px; }
-  #parar:hover:not(:disabled) { background:var(--raised); }
-  #apagado { margin-top:18px; }
-  #pararError { max-width:310px; }
-  @media(max-width:760px) { body { padding:0 18px 24px; } .top { min-height:94px; } .grid { grid-template-columns:1fr; } .lyrics-panel { grid-column:1; grid-row:auto; } .dj-panel { grid-row:2; } #letraCaja { min-height:200px; max-height:380px; font-size:20px; } .station-status { margin-left:0; } .now { padding:23px; } #cancion { font-size:38px; } .news-panel .section-head { flex-wrap:wrap; gap:8px; } #titulares { grid-template-columns:1fr; gap:20px; } .footer { gap:16px; } .power { max-width:220px; } }
-  @media(max-width:420px) { body { padding:0 12px 20px; } .top { gap:12px; } .brand-mark { width:36px; height:36px; } .brand-mark svg { width:23px; height:23px; } .brand { gap:9px; } .brand-name { font-size:23px; } .brand p { font-size:11px; } #usuario { max-width:115px; font-size:11px; } .station-bar { gap:10px 16px; font-size:12px; } #elegirServidor { width:100%; margin:0; } #selectorServidor { flex:1; max-width:none; } .section-head,.letra summary { padding:15px 17px; } .now { padding:22px 18px; } #cancion { font-size:34px; letter-spacing:-1.2px; } .dj-body { padding:18px; } .settings { grid-template-columns:1fr; gap:18px; } #titulares { padding:18px; } .footer { flex-wrap:wrap; gap:6px; } .diagnostics { flex-basis:100%; } .power { text-align:left; } #parar { padding-left:0; } .row { flex-wrap:wrap; gap:3px; } .row span:last-child { text-align:left; } .diagnostic-body { padding:16px; } }
-  @media(pointer:coarse) { button,select,summary { min-height:44px; } #vol { height:38px; } .filter { min-height:58px; } select { font-size:16px!important; } }
-  @media(prefers-reduced-motion:reduce) { #letraCaja.sync p { transition:none; } }
+  #log { margin:0; padding:14px; max-height:300px; overflow-y:auto; overflow-wrap:anywhere; white-space:pre-wrap; border:1px solid var(--line); background:var(--bg2); color:var(--mut); font:11px/1.8 var(--mono); scrollbar-width:thin; }
+  .power { text-align:right; max-width:320px; flex-shrink:0; }
+  @media(max-width:860px) { main { padding:0 20px 28px; } .stage { grid-template-columns:1fr; } .now { padding:36px 0 32px; border-right:0; border-bottom:1px solid var(--line); } .now-foot { padding-top:36px; } .lyrics-panel { padding:32px 0 20px; } #letraCaja { min-height:200px; max-height:360px; font-size:21px; } .cells { grid-template-columns:1fr; } #titulares { grid-template-columns:1fr; } .station-status { margin-left:0; } }
+  @media(max-width:460px) { main { padding:0 14px 24px; } .mast { gap:12px; } #usuario { display:none; } .brand-name { font-size:19px; } #cancion { font-size:38px; } #elegirServidor { width:100%; margin:0; } #selectorServidor { flex:1; max-width:none; } .cell { padding:18px; } .voice-picker>summary,.voice-list { padding-left:18px; padding-right:18px; } .footer { flex-wrap:wrap; } .diagnostics { flex-basis:100%; } .power { text-align:left; } .row { flex-wrap:wrap; gap:2px; } .row span:last-child { text-align:left; } }
+  @media(pointer:coarse) { button,select,summary { min-height:44px; } #vol { height:44px; } .filter { min-height:52px; } select { font-size:16px!important; } }
+  @media(prefers-reduced-motion:reduce) { #letraCaja.sync p,#filtro::before { transition:none; } .dot.ok { animation:none; } }
 </style>
 </head>
 <body>
 <main>
-  <header class="top">
-    <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="m6 8 12-5M7 12h1m3 0h6M7 16h1m3 0h6"/></svg></span><div><div class="brand-name">LavaDJ<span>.</span></div><p>Cabina de radio</p></div></div>
-    <span id="usuario" class="mono">Conectando…</span>
+  <header class="mast">
+    <div class="brand"><span class="brand-name">LavaDJ</span><span class="lbl">Cabina de radio</span></div>
+    <div class="mast-right"><span id="usuario" class="mono">Conectando…</span><span class="onair"><span id="luz" class="dot"></span><span id="conexion">Conectando</span></span></div>
   </header>
-  <div class="station-bar"><span class="onair mono"><span id="luz" class="dot"></span><span id="conexion">CONECTANDO</span></span><span id="canal">Esperando al bot…</span><div id="elegirServidor" hidden><label for="selectorServidor">Servidor</label><select id="selectorServidor" aria-label="Servidor de la cabina"></select></div><span class="station-status mono">CONTROL LOCAL</span></div>
-  <div id="desconectado" class="banner" role="status" hidden><strong>Sin conexión con el bot.</strong>Abre el acceso directo de LavaDJ para iniciar la radio. El panel se reconectará automáticamente.</div>
-  <div id="apagado" class="banner" role="status" hidden><strong>Todo apagado: el bot y Lavalink.</strong>Para volver a arrancar, abre el acceso directo de LavaDJ.</div>
-  <div class="grid">
-    <section class="panel now" aria-label="Canción en reproducción">
-      <p class="eyebrow mono"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 10v4m4-7v10m4-14v18m4-14v10m4-7v4"/></svg><span id="estadoPista">Esperando</span></p>
+  <div class="strip"><span id="canal">Esperando al bot…</span><div id="elegirServidor" hidden><label for="selectorServidor" class="lbl">Servidor</label><select id="selectorServidor" aria-label="Servidor de la cabina"></select></div><span class="station-status lbl">Control local</span></div>
+  <div id="desconectado" class="banner" role="status" hidden><strong>Sin conexión con el bot</strong>Abre el acceso directo de LavaDJ para iniciar la radio. El panel se reconectará automáticamente.</div>
+  <div id="apagado" class="banner" role="status" hidden><strong>Todo apagado: el bot y Lavalink</strong>Para volver a arrancar, abre el acceso directo de LavaDJ.</div>
+  <div class="stage">
+    <section class="now" aria-label="Canción en reproducción">
+      <p id="estadoPista" class="lbl">Esperando</p>
       <h1 id="cancion">Conectando con tu radio…</h1>
-      <p class="queue"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h11M3 11h7M3 16h6m8 0V7l4-1v8"/><circle cx="15" cy="17" r="2"/><circle cx="19" cy="15" r="2"/></svg><span id="cola">Esperando la cola</span></p>
-      <div id="progreso" role="progressbar" aria-label="Posición de la canción" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progresoBarra"></div></div>
-      <div class="times mono"><span id="posicion">—:—</span><span id="duracion">—:—</span></div>
-      <div class="radio-actions"><button id="radio" type="button" disabled>Radio de este tema</button><span id="radioAviso" role="status" aria-live="polite"></span></div>
-    </section>
-    <section class="panel lyrics-panel" aria-label="Letra de la canción">
-      <details id="letraDet" class="letra" open><summary><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 5h16M4 10h12M4 15h16M4 20h10"/></svg><h2>Letra</h2></summary><small id="letraTit"></small><div id="letraCaja"><p>La letra aparecerá cuando empiece una canción.</p></div></details>
-      <p id="sincronizacion" class="lyrics-foot mono">ESPERANDO UNA CANCIÓN</p>
-    </section>
-    <section class="panel dj-panel" aria-label="Controles del DJ">
-      <div class="section-head"><h2><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></svg>Voz del DJ</h2><span id="vozResumen" class="badge">Cargando…</span></div>
-      <div class="dj-body">
-        <div class="volume-label"><label for="vol">Volumen de la voz</label><output id="volTxt" for="vol">—</output></div>
-        <input id="vol" type="range" min="0" max="200" step="5" value="0" aria-label="Volumen de la voz del DJ">
-        <div class="range-ends mono"><span>0%</span><span>200%</span></div><small id="djEstado">Cargando estado del DJ…</small><div id="volumenError" class="err" role="status"></div>
-        <div class="settings"><div><span class="control-label mono">Voz actual</span><div class="voice-current"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5 6 9H3v6h3l6 4V5zm4 3a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg><span id="vozActual">Cargando…</span></div><small id="vozDetalle"></small></div><div><label for="guionistas" class="control-label mono">Guionista del DJ</label><select id="guionistas" aria-label="Guionista del DJ"><option value="">Cargando…</option></select><div id="guionistaFallo" class="err" role="status"></div><div id="guionistaError" class="err" role="status"></div></div></div>
-        <label class="filter" for="filtro"><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 7h6m4 0h8M3 17h11m4 0h3"/><circle cx="11" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>Filtro de radio</span><input id="filtro" type="checkbox"></label>
-        <details class="voice-picker"><summary>Cambiar voz</summary><div id="sinPiper" class="err" hidden>Falta Piper, el motor de las voces neuronales: instálalo con <code>pip install piper-tts</code> en el venv del bot y reinicia. Mientras tanto, el DJ usa la voz del sistema.</div><div id="voces">Cargando catálogo de voces…</div><div id="vocesError" class="err" role="status"></div></details>
-        <audio id="muestra" preload="none"></audio>
+      <p class="queue"><span id="cola">Esperando la cola</span></p>
+      <div class="now-foot">
+        <div id="progreso" role="progressbar" aria-label="Posición de la canción" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progresoBarra"></div></div>
+        <div class="times mono"><span id="posicion">—:—</span><span id="duracion">—:—</span></div>
+        <div class="radio-actions"><button id="radio" type="button" disabled>Radio de este tema</button><span id="radioAviso" role="status" aria-live="polite"></span></div>
       </div>
     </section>
-    <section class="panel news-panel" aria-label="Titulares del DJ">
-      <div class="section-head"><h2><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h15v14a3 3 0 0 0 3 3H6a3 3 0 0 1-3-3V8m16 4h3v6a3 3 0 0 1-3 3M7 8h8m-8 4h8m-8 4h5"/></svg>En el guion</h2><div class="news-actions"><span id="edad" class="mono">Cargando…</span><button id="refrescar" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5m-4-4a8 8 0 0 1 13-3l2 2M4 17l2 2a8 8 0 0 0 13-3"/></svg>Actualizar titulares</button></div></div>
-      <ul id="titulares"></ul><p id="titularesVacios" class="small" hidden>No hay titulares pendientes.</p><p id="noticiasError" class="err" role="status"></p>
+    <section class="lyrics-panel" aria-label="Letra de la canción">
+      <details id="letraDet" class="letra" open><summary><h2>Letra</h2></summary><small id="letraTit"></small><div id="letraCaja"><p>La letra aparecerá cuando empiece una canción.</p></div></details>
+      <p id="sincronizacion" class="lyrics-foot">Esperando una canción</p>
     </section>
   </div>
+  <section class="block" aria-label="Controles del DJ">
+    <div class="block-head"><h2>Voz del DJ</h2><span id="vozResumen">Cargando…</span></div>
+    <div class="cells">
+      <div class="cell">
+        <div class="volume-label"><label for="vol" class="control-label">Volumen de la voz</label><output id="volTxt" for="vol">—</output></div>
+        <input id="vol" type="range" min="0" max="200" step="5" value="0" aria-label="Volumen de la voz del DJ">
+        <div class="range-ends mono"><span>0</span><span>100</span><span>200</span></div><small id="djEstado">Cargando estado del DJ…</small><div id="volumenError" class="err" role="status"></div>
+      </div>
+      <div class="cell"><span class="control-label">Voz actual</span><div id="vozActual" class="voice-current">Cargando…</div><small id="vozDetalle"></small></div>
+      <div class="cell">
+        <label for="guionistas" class="control-label">Guionista</label><select id="guionistas" aria-label="Guionista del DJ"><option value="">Cargando…</option></select><div id="guionistaFallo" class="err" role="status"></div><div id="guionistaError" class="err" role="status"></div>
+        <label class="filter" for="filtro"><span>Filtro de radio</span><input id="filtro" type="checkbox"></label>
+      </div>
+    </div>
+    <details class="voice-picker"><summary>Cambiar voz</summary><div class="voice-list"><div id="sinPiper" class="err" hidden>Falta Piper, el motor de las voces neuronales: instálalo con <code>pip install piper-tts</code> en el venv del bot y reinicia. Mientras tanto, el DJ usa la voz del sistema.</div><div id="voces">Cargando catálogo de voces…</div><div id="vocesError" class="err" role="status"></div></div></details>
+    <audio id="muestra" preload="none"></audio>
+  </section>
+  <section class="block" aria-label="Titulares del DJ">
+    <div class="block-head"><h2>En el guion</h2><div class="news-actions"><span id="edad" class="mono">Cargando…</span><button id="refrescar" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5m-4-4a8 8 0 0 1 13-3l2 2M4 17l2 2a8 8 0 0 0 13-3"/></svg>Actualizar</button></div></div>
+    <ul id="titulares"></ul><p id="titularesVacios" class="small" hidden>No hay titulares pendientes.</p><p id="noticiasError" class="err" role="status"></p>
+  </section>
   <footer class="footer">
-    <details class="diagnostics"><summary>Diagnóstico y registro</summary><div class="panel diagnostic-body"><h2>Estado de la radio</h2><div class="row"><span>Bot</span><span id="bot">Cargando…</span></div><div class="row"><span>Lavalink · Audio</span><span id="lava">Cargando…</span></div><div class="row"><span>Transmisión</span><span id="salud">Cargando…</span></div><div class="row"><span>yt-dlp</span><span id="ytdlp">Cargando…</span></div><div class="row"><span>Servidores</span><span id="servidores">Cargando…</span></div><h2>Canales de voz</h2><div id="voz">Esperando al bot…</div><h2>Registro reciente</h2><pre id="log">Cargando registro…</pre></div></details>
+    <details class="diagnostics"><summary>Diagnóstico y registro</summary><div class="diagnostic-body"><h2>Estado de la radio</h2><div class="row"><span>Bot</span><span id="bot">Cargando…</span></div><div class="row"><span>Lavalink · Audio</span><span id="lava">Cargando…</span></div><div class="row"><span>Transmisión</span><span id="salud">Cargando…</span></div><div class="row"><span>yt-dlp</span><span id="ytdlp">Cargando…</span></div><div class="row"><span>Servidores</span><span id="servidores">Cargando…</span></div><h2>Canales de voz</h2><div id="voz">Esperando al bot…</div><h2>Registro reciente</h2><pre id="log">Cargando registro…</pre></div></details>
     <div class="power"><button id="parar" type="button" class="bad">Apagar todo</button><div id="pararError" class="err" role="status"></div></div>
   </footer>
 </main>
