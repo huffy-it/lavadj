@@ -16,6 +16,7 @@ class Estacion:
     spotify: asyncio.Task | None = None     # carga de fondo de una lista
     reintentos: dict[str, int] = field(default_factory=dict)    # id de canción -> intentos gastados
     caidas: int = 0                         # temas seguidos perdidos tras gastar sus reintentos
+    parada: bool = False                    # la cola se paró por caídas en cadena: solo un comando la retoma
     arranque: asyncio.Lock = field(default_factory=asyncio.Lock)   # un arranque a la vez
     atascado: bool = False                  # la revisión anterior lo vio atascado
     segmentos: list[asyncio.Task] = field(default_factory=list)     # vigías de las partes que no son música del tema en curso

@@ -763,6 +763,7 @@ async def test_varios_temas_perdidos_seguidos_paran_la_cola(cog, sin_espera):
         trabadas += await _agotar(cog, vc, FakeTrack(f"caída {n}"))
     assert trabadas[-1] and not any(trabadas[:-1])
     assert "paro la cola" in vc.text_channel.enviados[-1]
+    assert cog.estacion(vc.guild.id).parada
 
 async def test_una_cancion_entera_corta_la_racha_de_temas_perdidos(cog, sin_espera):
     vc = _con_canal()
@@ -1001,6 +1002,18 @@ async def test_con_la_cola_vacia_destraba_con_el_tema_del_autoplay(cog):
     await _revisar(cog, [vc], 2)
     assert vc.tocando == [sugerida] and list(vc.auto_queue) == [otra]
     assert vc._error_count == 0 and cog.estacion(vc.guild.id).caidas == 0
+
+async def test_la_cola_parada_por_caidas_no_la_destraba_el_vigilante_sino_un_comando(cog, caplog):
+    tema = FakeTrack("la que espera")
+    vc = FakePlayer(temas=[tema], auto=[FakeTrack("del autoplay")])
+    vc._error_count = music_mod.TOPE_DE_WAVELINK
+    est = cog.estacion(vc.guild.id)
+    est.caidas, est.parada = CAIDAS_SEGUIDAS_MAX, True
+    with caplog.at_level("WARNING", logger="music"):
+        await _revisar(cog, [vc], 4)
+    assert vc.tocando == [] and "Nada suena" not in caplog.text
+    await cog._arrancar_si_hace_falta(vc)
+    assert vc.tocando == [tema] and not est.parada and est.caidas == 0
 
 ESTADOS_NO_ATASCADOS = {
     "pausado": lambda vc: setattr(vc, "paused", True),
@@ -2463,6 +2476,22 @@ async def test_el_panel_sale_publicado_con_los_botones_ya_pintados(cog):
     assert vista.loop.style is vista.autoplay.style is discord.ButtonStyle.success
     assert vista.letra_en_vivo.style is discord.ButtonStyle.secondary
     assert cog.estacion(1).panel[1] is vista
+
+class FakeCanalFijo(FakeCanalTexto):
+    def __init__(self, puede=True):
+        super().__init__()
+        self.puede = puede
+    def permissions_for(self, quien):
+        return SimpleNamespace(view_channel=True, send_messages=self.puede)
+
+@pytest.mark.parametrize("puede", [True, False])
+async def test_con_canal_panel_el_panel_va_al_canal_fijo_si_puede_escribir(cog, monkeypatch, puede):
+    vc = _player_de_panel()
+    vc.text_channel, fijo = FakeCanalTexto(), FakeCanalFijo(puede)
+    vc.guild.me, vc.guild.canales[77] = "yo", fijo
+    monkeypatch.setattr(config, "CANALES_PANEL", frozenset({55, 77}))
+    await cog._post_panel(vc.guild, vc)
+    assert (len(fijo.enviados), len(vc.text_channel.enviados)) == ((1, 0) if puede else (0, 1))
 
 async def test_al_cargar_el_cog_registra_la_vista_persistente_del_panel(cog, lifecycle):
     class BotQueRegistraVistas:

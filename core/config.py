@@ -64,6 +64,9 @@ PREFIX = os.getenv("PREFIX", "!")
 # tiene la variable en su `.env` no debe notar ningún cambio. Con entradas, el bot
 # se va de los servidores nuevos que no estén y en los demás ignora los comandos.
 SERVIDORES_PERMITIDOS, SERVIDORES_INVALIDOS = _lista_de_ids("SERVIDORES_PERMITIDOS")
+# Canal fijo del panel de botones, uno por servidor; sin él, el panel sale donde se
+# usó el último comando. La letra en vivo y los avisos siguen al canal del comando.
+CANALES_PANEL, CANALES_PANEL_INVALIDOS = _lista_de_ids("CANAL_PANEL")
 
 # --- Lavalink ----------------------------------------------------------------
 # El nodo de audio lo levanta scripts/lavalink/start-lavalink.sh (contenedor
@@ -93,14 +96,14 @@ def _buscar_ytdlp() -> str:
 
 YTDLP_BIN = os.getenv("YTDLP_BIN") or _buscar_ytdlp()
 
-# El único cliente de YouTube que hoy entrega audio sin credenciales. Si se cae, el bot
+# `default` deja que yt-dlp elija: cuando YouTube cierra un cliente, su versión nueva ya trae otro. Si se cae, el bot
 # cambia solo de cliente, pero hasta reiniciar: lo fijo es lo que se ponga aquí.
-YTDLP_PLAYER_CLIENT = os.getenv("YTDLP_PLAYER_CLIENT", "android")
+YTDLP_PLAYER_CLIENT = os.getenv("YTDLP_PLAYER_CLIENT", "default")
 
 # Los clientes que se prueban, en este orden, cuando el actual deja de dar audio (la lista de AGENTS.md).
 YTDLP_CLIENTES = _lista_de_texto(
     "YTDLP_CLIENTES",
-    ("android", "android_vr", "ios", "mweb", "web", "tv_simply", "web_embedded"),
+    ("default", "android", "android_vr", "ios", "mweb", "web", "tv_simply", "web_embedded"),
 )
 
 # El bot actualiza yt-dlp cuando lo ve viejo o ningún cliente suena; YTDLP_AUTOACTUALIZAR=false lo apaga.

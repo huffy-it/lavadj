@@ -58,7 +58,7 @@ en Linux, `LAVALINK_MEMORY` y `LAVALINK_CPUS`.
 | `core/messages.py`, `logging_setup.py` | Trocea mensajes al tope de Discord; configuración del log (`logs/bot.log`) |
 | `core/api.py` | API HTTP en `:9876` que consumen los paneles; también sirve el panel web en `/` (ver "API HTTP de los paneles") |
 | `core/static/panel.html` | Panel web (multiplataforma) |
-| `core/panel.py` | Panel de botones de Discord que acompaña a la canción. Los botones muestran su estado (pausa, loop, autoplay, letra) y sobreviven a un reinicio: `custom_id` fijos y una `PlayerPanel` registrada con `bot.add_view` atiende también a los paneles de antes |
+| `core/panel.py` | Panel de botones de Discord que acompaña a la canción. Sale en el canal de `CANAL_PANEL` si lo hay y el bot puede escribir; si no, en el del último comando (la letra en vivo y los avisos van siempre a este). Los botones muestran su estado (pausa, loop, autoplay, letra) y sobreviven a un reinicio: `custom_id` fijos y una `PlayerPanel` registrada con `bot.add_view` atiende también a los paneles de antes |
 | `core/resolver.py` | El audio de YouTube: `Resolver` (una instancia compartida, `bot.resolver`) saca la URL con yt-dlp, la precarga, cambia de cliente y actualiza yt-dlp; `ResolvingPlayer` lo engancha a `play()` (ver "Audio de YouTube") |
 | `core/sponsorblock.py` | Partes de un videoclip que no son música (`music_offtopic`) por la API pública de SponsorBlock con k-anonimato, con caché. La intro se salta arrancando en su final (`ResolvingPlayer.play`); las del medio las vigila el cog con `seek` o skip. Si falla o está apagado (`SPONSORBLOCK`), el tema suena entero |
 | `core/dj.py`, `tts.py`, `feeds.py` | DJ de radio: noticias → Piper o espeak-ng (cae a espeak si Piper falla) → ffmpeg → `dj_cache/*.wav`. Habla 1 de cada 3 cortes. Sin guionista solo hay frases del banco (`dj_phrases.json` trae `intermision` y `slang`; las claves `bumper`, `ad` e `intro` se usan si se agregan) y titulares (`dj_feeds.json`). Piper es GPL y va **siempre como subproceso** (`python -m piper`), nunca importado |
@@ -142,10 +142,18 @@ jar en `lavalink.ps1`, y borrar el jar viejo para que no se carguen los dos.
   24 h y, si tiene más de 30 días, la actualiza (pip si el binario está junto al python
   del bot, `-U` si no), como mucho cada 6 h. `YTDLP_AUTOACTUALIZAR=false` lo apaga y
   solo avisa en el log y en los paneles.
+- **Fallo suelto de yt-dlp:** YouTube le niega el formato a un cliente al azar, llamada
+  a llamada; ante un fallo pasajero `direct_url` repite una vez al momento
+  (`INTENTOS_YTDLP`) y solo si las dos fallan cuenta como fallo del cliente.
+- **URL con 403:** YouTube mete al azar cerca de un tercio de las respuestas en un
+  experimento cuyas URLs Lavalink no puede abrir; insistir con la misma no sirve, así que
+  `_cargar` le pide otra a yt-dlp (`INTENTOS_DE_CARGA`).
 - **Cliente de YouTube cerrado:** tras 3 fallos pasajeros seguidos de yt-dlp (error
-  sin motivo definitivo o salida sin URL; los videos bloqueados y los timeouts no
-  cuentan) sondea en segundo plano los clientes de `YTDLP_CLIENTES` contra
-  `dQw4w9WgXcQ` y se pasa al primero que entrega URL, con un `warning` en el log. Si
+  sin motivo definitivo o salida sin URL, o una URL que Lavalink rechaza en todos sus
+  intentos —googlevideo le da 403 aunque yt-dlp la entregue—; los videos bloqueados y
+  los timeouts no cuentan) sondea en segundo plano los clientes de `YTDLP_CLIENTES`
+  contra `VIDEO_DE_PRUEBA` y se pasa al primero cuya URL abre Lavalink (sin nodo
+  conectado basta con que yt-dlp la entregue), con un `warning` en el log. Si
   ninguno funciona y `YTDLP_AUTOACTUALIZAR` está encendido, actualiza yt-dlp y sondea
   una vez más, empezando por el cliente actual. Hay un sondeo cada 10 min como máximo.
   **El cliente cambiado solo dura hasta reiniciar**: para fijarlo, cópialo del log a
@@ -154,7 +162,8 @@ jar en `lavalink.ps1`, y borrar el jar viejo para que no se carguen los dos.
   con temas esperando): el vigilante del cog cada `VIGILAR_CADA` (20 s) revisa cada
   player, y si lo ve dos veces seguidas conectado, sin pausa, sin sonar ni resolver y
   con algo en `queue` o `auto_queue`, arranca el siguiente por el mismo camino que
-  `!play`. Solo el vigilante arranca temas del `auto_queue`.
+  `!play`. Solo el vigilante arranca temas del `auto_queue`. Una cola parada por
+  caídas en cadena (`Estacion.parada`) no la toca: esa solo la retoma un comando.
 - **Pista caída:** `core/reintentos.py` (ver la tabla). **Lavalink reiniciado:** el cog
   rehace los players y repite el tema en curso desde donde iba.
 
@@ -182,8 +191,9 @@ saber quién falló, porque el bot tiene dos caminos: yt-dlp (el normal) y el pl
 
 ```sh
 # ¿yt-dlp todavía resuelve? Si esto imprime un itag, el resolver está sano.
-yt-dlp --extractor-args "youtube:player_client=android" --print "%(format_id)s" \
-  --skip-download "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+# No pruebes con dQw4w9WgXcQ: hay clientes que lo abren y fallan con casi todo lo demás.
+yt-dlp --extractor-args "youtube:player_client=default" --print "%(format_id)s" \
+  --skip-download "https://www.youtube.com/watch?v=R1MBI2tSHe0"
 ```
 
 - **Imprime un itag pero el bot no suena** → el problema está en el bot, no en
@@ -192,10 +202,10 @@ yt-dlp --extractor-args "youtube:player_client=android" --print "%(format_id)s" 
   `YTDLP_PLAYER_CLIENT` en el `.env`, no el yml:
 
 ```sh
-for C in android android_vr ios mweb web tv_simply web_embedded; do
+for C in default android android_vr ios mweb web tv_simply web_embedded; do
   printf '%-14s ' "$C"
   yt-dlp --extractor-args "youtube:player_client=$C" --print "%(format_id)s" \
-    --skip-download "https://www.youtube.com/watch?v=dQw4w9WgXcQ" 2>&1 | tail -1
+    --skip-download "https://www.youtube.com/watch?v=R1MBI2tSHe0" 2>&1 | tail -1
 done
 ```
 

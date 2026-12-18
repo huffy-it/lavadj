@@ -210,13 +210,25 @@ class Music(commands.Cog):
         except discord.HTTPException:
             pass
 
+    @staticmethod
+    def _canal_del_panel(guild: discord.Guild, vc: wavelink.Player):
+        """El canal de `CANAL_PANEL` de este servidor si el bot puede escribir ahí; si no, el del último comando."""
+        for canal_id in config.CANALES_PANEL:
+            canal = guild.get_channel_or_thread(canal_id)
+            if canal is None:
+                continue
+            permisos = canal.permissions_for(guild.me)
+            if permisos.view_channel and permisos.send_messages:
+                return canal
+            log.warning("CANAL_PANEL: no puedo escribir en #%s, el panel va al canal del comando", canal)
+        # Wavelink no ata el player a un canal de texto: el del último comando se guarda en el vc.
+        return getattr(vc, "text_channel", None)
+
     async def _post_panel(self, guild: discord.Guild, vc: wavelink.Player):
         await self._delete_panel(guild.id)
         view = PlayerPanel(self)
         try:
-            # Wavelink no ata el player a un canal de texto y hace falta un lugar donde publicar:
-            # se guarda el último canal de texto en el propio vc.
-            text_channel = getattr(vc, "text_channel", None)
+            text_channel = self._canal_del_panel(guild, vc)
             if text_channel:
                 message = await text_channel.send(embed=view.pintar(vc, guild), view=view)
                 self.estacion(guild.id).panel = (message, view)
@@ -672,6 +684,7 @@ class Music(commands.Cog):
                 # la cuenta de wavelink en su tope para que no pase al siguiente;
                 # `!play` la retoma (ver `_arrancar_si_hace_falta`).
                 vc._error_count = TOPE_DE_WAVELINK
+                est.parada = True
                 log.warning("%s temas seguidos sin audio: paro la cola", decision.caidas)
                 if canal:
                     await canal.send(
@@ -842,7 +855,7 @@ class Music(commands.Cog):
             # Lo pidió alguien: si la cola se había parado por fallos en cadena,
             # esto la retoma.
             vc._error_count = 0
-            est.caidas = 0
+            est.caidas, est.parada = 0, False
             await vc.play(cola.get())
 
     # --- vigilante de la cola ------------------------------------------------
@@ -866,8 +879,12 @@ class Music(commands.Cog):
             return False
         if not (vc.queue or vc.auto_queue):
             return False
+        est = self.estacion(vc.guild.id)
+        # Parada por caídas en cadena: destrabarla volvía a quemar la cola en bucle.
+        if est.parada:
+            return False
         # Lock tomado: hay un arranque en marcha (la voz del DJ sintetizándose).
-        return not self.estacion(vc.guild.id).arranque.locked()
+        return not est.arranque.locked()
 
     async def _vigilar_una_vez(self, players) -> None:
         """Destraba los players atascados en dos revisiones seguidas (una sola puede ser un cambio de tema)."""

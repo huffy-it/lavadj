@@ -325,7 +325,6 @@ async def test_lo_que_no_es_de_youtube_pasa_derecho(res, monkeypatch):
 
 @pytest.mark.parametrize("caso", ["sin_url", "vacio", "falla"])
 async def test_si_yt_dlp_o_lavalink_no_pueden_se_devuelve_la_original(res, monkeypatch, caso):
-    monkeypatch.setattr(resolver, "PAUSA_ENTRE_CARGAS", 0)
     cargas = []
     _dobles(res, monkeypatch, url=URL_HTTP, respuestas=[None] if caso == "sin_url" else None,
             fetch=_fetch_que(cargas, fallan=99, vacio=caso == "vacio"))
@@ -335,15 +334,26 @@ async def test_si_yt_dlp_o_lavalink_no_pueden_se_devuelve_la_original(res, monke
         assert cargas == []
     if caso == "falla":
         assert len(cargas) == resolver.INTENTOS_DE_CARGA
+    # Solo los rechazos de Lavalink en todos los intentos son culpa del cliente (un 403 de googlevideo).
+    assert res._fallos_seguidos == (1 if caso == "falla" else 0)
 
-async def test_si_lavalink_falla_una_vez_se_reintenta_con_la_misma_url(res, monkeypatch):
-    """Un tropiezo suelto de Lavalink con la URL no debe mandar al plugin."""
-    monkeypatch.setattr(resolver, "PAUSA_ENTRE_CARGAS", 0)
-    cargas = []
-    _dobles(res, monkeypatch, url=URL_HTTP, fetch=_fetch_que(cargas, fallan=1))
+async def test_si_lavalink_rechaza_la_url_se_pide_otra_nueva(res, monkeypatch):
+    """Una URL con 403 no se arregla insistiendo: la siguiente de yt-dlp suele servir."""
+    cargas, urls = [], [_url_que_vence_en(6 * 3600), _url_que_vence_en(7 * 3600)]
+    pedidas = _dobles(res, monkeypatch, respuestas=list(urls), fetch=_fetch_que(cargas, fallan=1))
     pista = FakePlayable()
     assert await res.resolve(pista) is not pista
-    assert cargas == [URL_HTTP] * 2
+    assert cargas == urls and len(pedidas) == 2
+
+async def test_los_rechazos_de_lavalink_en_temas_seguidos_llegan_a_sondear(monkeypatch):
+    _yt_dlp(monkeypatch, funcionan={"android"})
+    monkeypatch.setattr(resolver.wavelink.Pool, "fetch_tracks", _fetch_que([], fallan=99))
+    res = _resolver_que_rota()
+    for n in range(resolver.FALLOS_PARA_SONDEAR):
+        assert res._sondeo is None
+        await res.resolve(_de_youtube(f"v{n}"))
+    assert res._sondeo is not None
+    await _terminar_sondeo(res)
 
 async def test_el_reintento_pide_una_url_nueva_con_la_uri_de_youtube_y_no_pierde_la_cara(res, monkeypatch):
     """Sin esto se repetía la URL ya muerta y, a la segunda vuelta, el panel mostraba "Unknown title" para siempre."""
@@ -565,13 +575,13 @@ async def test_la_precarga_solo_vale_si_la_url_cubre_la_duracion_y_el_margen(res
 
 @pytest.mark.parametrize("falla", ["yt-dlp", "lavalink"])
 async def test_si_no_se_pudo_precargar_se_resuelve_por_el_camino_normal(res, monkeypatch, falla):
-    monkeypatch.setattr(resolver, "PAUSA_ENTRE_CARGAS", 0)
     pedidas = _dobles(
         res, monkeypatch, respuestas=[None, _url_que_vence_en(6 * 3600)] if falla == "yt-dlp" else None,
         fetch=_fetch_que([], fallan=resolver.INTENTOS_DE_CARGA if falla == "lavalink" else 0),
     )
     datos = await _precargar_y_resolver(res, FakePlayable())
-    assert len(pedidas) == 2 and datos["encoded"] == "encoded-http"
+    assert len(pedidas) == (2 if falla == "yt-dlp" else resolver.INTENTOS_DE_CARGA + 1)
+    assert datos["encoded"] == "encoded-http"
 
 async def test_una_precarga_que_revienta_no_escapa_como_tarea_no_recuperada(res, monkeypatch, caplog):
     """Nadie mira la tarea hasta que le toca sonar, y a lo mejor nunca."""
@@ -706,6 +716,14 @@ async def test_un_video_bloqueado_en_medio_ni_suma_ni_resetea(monkeypatch):
     assert res._sondeo is not None
     await _terminar_sondeo(res)
 
+async def test_un_fallo_pasajero_se_repite_al_momento_y_si_sale_no_cuenta(monkeypatch):
+    falso = _yt_dlp(monkeypatch)
+    res = _resolver_que_rota()
+    assert await res.direct_url("https://youtu.be/abc") is None
+    assert len(falso.de("pedir")) == resolver.INTENTOS_YTDLP and res._fallos_seguidos == 1
+    falso.funcionan.add("android")
+    assert await res.direct_url("https://youtu.be/otro") is not None and res._fallos_seguidos == 0
+
 async def test_un_fallo_de_una_llamada_que_arranco_con_otro_cliente_no_cuenta(monkeypatch):
     falso = _yt_dlp(monkeypatch, frenar_pedidas=asyncio.Event())
     res = _resolver_que_rota()
@@ -765,6 +783,27 @@ async def test_el_sondeo_se_queda_con_el_primer_cliente_que_funciona_sin_actuali
     assert await res.direct_url("https://youtu.be/abc") == URL_DE_AUDIO
     assert falso.pedidas[-1] == ("ios", "https://youtu.be/abc") and res._fallos_seguidos == 0
 
+async def test_el_sondeo_salta_el_cliente_cuya_url_lavalink_no_abre(monkeypatch, caplog):
+    falso = _yt_dlp(monkeypatch, funcionan={"android_vr", "ios"})
+    res = _resolver_que_rota()
+    abre = iter([False] * resolver.INTENTOS_DE_SONDEO + [True])
+    async def _abre(url):
+        return next(abre)
+    monkeypatch.setattr(res, "_lavalink_abre", _abre)
+    with caplog.at_level("INFO", logger="resolver"):
+        await _fallar(res, resolver.FALLOS_PARA_SONDEAR)
+        await _terminar_sondeo(res)
+    assert falso.pruebas == ["android_vr"] * resolver.INTENTOS_DE_SONDEO + ["ios"] and res.cliente == "ios"
+    assert "Lavalink no la abre" in caplog.text
+
+async def test_lavalink_abre_sin_nodo_confia_en_yt_dlp_y_con_nodo_prueba_la_url(monkeypatch):
+    assert await resolver.Resolver._lavalink_abre(URL_HTTP)
+    monkeypatch.setattr(resolver.wavelink.Pool, "_Pool__nodes", {"n": object()})
+    monkeypatch.setattr(resolver.wavelink.Pool, "fetch_tracks", _fetch_que([], fallan=99))
+    assert not await resolver.Resolver._lavalink_abre(URL_HTTP)
+    monkeypatch.setattr(resolver.wavelink.Pool, "fetch_tracks", _fetch_que([]))
+    assert await resolver.Resolver._lavalink_abre(URL_HTTP)
+
 async def test_el_sondeo_pide_lo_mismo_que_direct_url_con_el_cliente_a_probar(monkeypatch):
     falso = _yt_dlp(monkeypatch, funcionan={"android_vr"})
     res = _resolver_que_rota()
@@ -782,7 +821,7 @@ async def test_una_prueba_del_sondeo_que_se_pasa_del_timeout_se_mata_y_se_sigue(
     await _fallar(res, resolver.FALLOS_PARA_SONDEAR)
     await _terminar_sondeo(res)
     assert falso.pruebas == ["android_vr", "ios"] and res.cliente == "ios"
-    assert falso.de("pedir")[resolver.FALLOS_PARA_SONDEAR].matado
+    assert falso.de("pedir")[resolver.FALLOS_PARA_SONDEAR * resolver.INTENTOS_YTDLP].matado
 
 async def test_el_sondeo_no_toca_el_contador_ni_la_tabla_de_videos_sin_caso(monkeypatch):
     falso = _yt_dlp(monkeypatch, error_de_prueba=ERROR_DEFINITIVO)
@@ -809,7 +848,7 @@ async def test_sin_ninguno_que_funcione_actualiza_y_vuelve_a_sondear_empezando_p
     assert falso.actualizaciones == [["/otro/yt-dlp", "-U"]]
     assert falso.pruebas == ["android_vr", "ios", "mweb", "android"]
     orden = [t for t in falso.orden if t in ("pedir", "actualizar", "actualizada")]
-    assert orden == ["pedir"] * (resolver.FALLOS_PARA_SONDEAR + 3) + ["actualizar", "actualizada", "pedir"]
+    assert orden == ["pedir"] * (resolver.FALLOS_PARA_SONDEAR * resolver.INTENTOS_YTDLP + 3) + ["actualizar", "actualizada", "pedir"]
     assert res.cliente == "android" and res._fallos_seguidos == 0
 
 async def test_el_resondeo_tras_actualizar_ocurre_una_sola_vez(monkeypatch, caplog):

@@ -63,8 +63,7 @@ from core.sponsorblock import Segmento, SponsorBlock, fin_de_intro, utiles
 
 log = logging.getLogger("resolver")
 
-# El cliente `android` entrega el itag 18 (mp4 con audio). Se pide primero el
-# mejor audio suelto por si algún día vuelve a haber formatos separados.
+# `default` entrega audio suelto (itag 251); otros clientes, como `android`, solo el 18 (mp4 con audio).
 FORMATO = "bestaudio/18/best"
 
 # Campos que se le devuelven a la pista http para que se vea como la de YouTube.
@@ -81,12 +80,11 @@ METADATOS = ("title", "author", "identifier", "uri", "artworkUrl", "length", "is
 CLAVE_ORIGEN = "yt_origen"
 ORIGEN = ("uri", "identifier", "title", "author", "artworkUrl", "length", "isrc")
 
-# Lavalink a veces no logra abrir una URL de googlevideo que acaba de resolverse
-# (`Read timed out`, `302`, `EOFException`) y a la vuelta siguiente la abre sin
-# problema. Se insiste con la misma URL antes de caer al plugin, que siempre
-# falla pidiendo login y solo gasta el turno de reintento.
-INTENTOS_DE_CARGA = 3
-PAUSA_ENTRE_CARGAS = 1.0
+# YouTube mete al azar cerca de un tercio de las respuestas en un experimento (2026-12)
+# cuyas URLs dan 403 siempre: insistir con la misma no sirve, hay que pedir otra.
+INTENTOS_DE_CARGA = 4
+INTENTOS_DE_SONDEO = 2      # por lo mismo, un rechazo suelto no descarta a un cliente
+INTENTOS_YTDLP = 2          # llamadas a yt-dlp por resolución ante un fallo pasajero
 
 # Fallos de yt-dlp que no mejoran reintentando. El orden importa: un "removed by
 # the uploader" también dice "Video unavailable", y lo que se quiere decir es lo
@@ -129,8 +127,9 @@ MARGEN_DE_VENCIMIENTO = 10 * 60
 # red: si quedó viejo, se ve en el panel.
 DIAS_PARA_QUE_ESTE_VIEJO = 30
 
-# El video con el que se prueba un cliente: uno estable, para que si falla sea culpa del cliente.
-VIDEO_DE_PRUEBA = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+# El video con el que se prueba un cliente: estable y de los que YouTube restringe. dQw4w9WgXcQ no sirve:
+# `android` lo sigue abriendo aunque falle con casi toda la música.
+VIDEO_DE_PRUEBA = "https://www.youtube.com/watch?v=R1MBI2tSHe0"
 
 # Uno o dos fallos son normales (un 400 suelto); tres seguidos ya parecen un cliente cerrado.
 FALLOS_PARA_SONDEAR = 3
@@ -364,8 +363,7 @@ class Resolver:
     def _extractor_args(self, cliente: str) -> str:
         """El cliente de YouTube que se le pide a yt-dlp; quien llama lo lee de `self.cliente` en cada llamada.
 
-        Sin esto yt-dlp usa sus clientes por defecto y se come el mismo "Sign in
-        to confirm you're not a bot" que tumbó al plugin.
+        `default` son los que trae elegidos la versión instalada de yt-dlp.
         """
         return f"youtube:player_client={cliente}"
 
@@ -405,7 +403,12 @@ class Resolver:
         if not webpage_url:
             return None
         cliente = self.cliente
-        intento = await self._pedir_url(webpage_url, cliente)
+        # YouTube le niega el formato a un cliente al azar, llamada a llamada: la
+        # segunda suele salir y ahorra caer al plugin.
+        for _ in range(INTENTOS_YTDLP):
+            intento = await self._pedir_url(webpage_url, cliente)
+            if intento.url or intento.culpa != "cliente" or cliente != self.cliente:
+                break
         if intento.url:
             self._fallos_seguidos = 0
             return intento.url
@@ -532,7 +535,14 @@ class Resolver:
             candidatos.insert(0, self.cliente)
         for candidato in candidatos:
             log.info("Probando el cliente de YouTube %r", candidato)
-            if not (await self._pedir_url(VIDEO_DE_PRUEBA, candidato)).url:
+            for _ in range(INTENTOS_DE_SONDEO):
+                url = (await self._pedir_url(VIDEO_DE_PRUEBA, candidato)).url
+                abre = bool(url) and await self._lavalink_abre(url)
+                if abre or not url:
+                    break
+            if not abre:
+                if url:
+                    log.info("El cliente %r entrega URL pero Lavalink no la abre", candidato)
                 continue
             anterior, self.cliente = self.cliente, candidato
             # Al cliente nuevo no se le heredan los fallos del anterior.
@@ -547,6 +557,16 @@ class Resolver:
                 )
             return True
         return False
+
+    @staticmethod
+    async def _lavalink_abre(url: str) -> bool:
+        """Si Lavalink abre la URL; sin nodo conectado no hay con qué probar y vale la de yt-dlp."""
+        if not wavelink.Pool.nodes:
+            return True
+        try:
+            return bool(await wavelink.Pool.fetch_tracks(url))
+        except Exception:  # noqa: BLE001 - un 403 de googlevideo llega como error de carga
+            return False
 
     def _comando_de_actualizacion(self) -> list[str]:
         """pip si el binario está junto al python del bot (el venv); si no, `-U` del propio binario.
@@ -717,21 +737,21 @@ class Resolver:
         segundos), o None si yt-dlp o Lavalink no pudieron. `titulo` es solo para
         los logs.
         """
-        inicio = time.monotonic()
-        url = await self.direct_url(pagina)
-        if not url:
-            log.warning("yt-dlp no entregó URL para %r", titulo)
-            return None
-        # La hora se toma al tener la URL y no al terminar de cargarla: si falta
-        # `expire`, es desde aquí que corre la vida que se le supone.
-        resuelta_a = time.time()
-        log.info(
-            "URL resuelta para %r en %.1fs (%s)",
-            titulo, time.monotonic() - inicio, _resumen_url(url),
-        )
-
-        encontradas = None
+        cliente, fallos_previos = self.cliente, self._fallos_seguidos
+        encontradas, rechazos = None, 0
         for intento in range(1, INTENTOS_DE_CARGA + 1):
+            inicio = time.monotonic()
+            url = await self.direct_url(pagina)
+            if not url:
+                log.warning("yt-dlp no entregó URL para %r", titulo)
+                return None
+            # La hora se toma al tener la URL y no al terminar de cargarla: si falta
+            # `expire`, es desde aquí que corre la vida que se le supone.
+            resuelta_a = time.time()
+            log.info(
+                "URL resuelta para %r en %.1fs (%s)",
+                titulo, time.monotonic() - inicio, _resumen_url(url),
+            )
             try:
                 encontradas = await wavelink.Pool.fetch_tracks(url)
             except Exception as error:  # noqa: BLE001
@@ -739,7 +759,7 @@ class Resolver:
                     "Lavalink no pudo cargar la URL de %r (intento %s/%s): %s",
                     titulo, intento, INTENTOS_DE_CARGA, error,
                 )
-                encontradas = None
+                encontradas, rechazos = None, rechazos + 1
             else:
                 if encontradas:
                     break
@@ -747,10 +767,14 @@ class Resolver:
                     "Lavalink no devolvió nada para la URL de %r (intento %s/%s)",
                     titulo, intento, INTENTOS_DE_CARGA,
                 )
-            if intento < INTENTOS_DE_CARGA:
-                await asyncio.sleep(PAUSA_ENTRE_CARGAS)
 
         if not encontradas:
+            # googlevideo puede negar (403) las URLs de un cliente que yt-dlp sigue
+            # entregando: eso es el cliente fallando, aunque yt-dlp no se entere.
+            if rechazos == INTENTOS_DE_CARGA and cliente == self.cliente:
+                # `direct_url` puso la cuenta a cero con cada URL entregada, aunque no sirviera.
+                self._fallos_seguidos = fallos_previos
+                self._contar_fallo()
             return None
 
         vence = _vencimiento(url)

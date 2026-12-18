@@ -71,6 +71,11 @@ def avisar_lista_blanca(guilds) -> None:
             "Corrígelas en el .env o ese servidor quedará fuera.",
             ", ".join(config.SERVIDORES_INVALIDOS),
         )
+    if config.CANALES_PANEL_INVALIDOS:
+        log.warning(
+            "CANAL_PANEL: descarté entradas que no son un ID numérico: %s.",
+            ", ".join(config.CANALES_PANEL_INVALIDOS),
+        )
     if not config.SERVIDORES_PERMITIDOS:
         log.warning(
             "SERVIDORES_PERMITIDOS está vacía: el bot acepta cualquier servidor. "
