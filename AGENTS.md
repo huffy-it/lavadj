@@ -1,6 +1,6 @@
 # LavaDJ
 
-Bot de Discord de música con DJ de radio + paneles de control (GTK4 en Linux, web en
+Bot de Discord de música + paneles de control (GTK4 en Linux, web en
 cualquier sistema). Tres procesos separados: **Lavalink** (audio; en contenedor en
 Linux, directo con Java en Windows) ← **bot.py** (Discord + API HTTP) ← **panel**
 (GTK4 o web, hablan por HTTP). Los paneles no saben nada del proceso del bot.
@@ -38,8 +38,7 @@ rehacer la capa en cada actualización del sistema. En Windows no hay contenedor
 escucha en `0.0.0.0` porque en Linux es dentro del contenedor (el puerto se publica solo
 en `127.0.0.1`); `lavalink.ps1` fuerza `-Dserver.address=127.0.0.1` y copia ese yml a
 `lavalink\` en cada arranque, así que se edita el de `scripts/`, no la copia.
-`dj_cache/` se monta **en la misma ruta** dentro del contenedor de Lavalink — si
-cambias esa ruta hay que cambiarla en los dos lados o el DJ se queda mudo. Los scripts
+Los scripts
 leen del entorno `LAVALINK_PORT`, `LAVALINK_HEAP` (384m en Linux, 768m en Windows) y,
 en Linux, `LAVALINK_MEMORY` y `LAVALINK_CPUS`.
 
@@ -47,29 +46,24 @@ en Linux, `LAVALINK_MEMORY` y `LAVALINK_CPUS`.
 
 | Ruta | Responsabilidad |
 |---|---|
-| `bot.py` | Arranque y carga de cogs; lista blanca de servidores (check global, `on_guild_join`); registro de los comandos de barra (una vez por proceso: por servidor con lista blanca, global sin ella); `/refresh`; apagado ordenado (con `todo`, `bajar_lavalink` baja también el nodo, ver "API HTTP de los paneles") |
+| `bot.py` | Arranque y carga de cogs; lista blanca de servidores (check global, `on_guild_join`); registro de los comandos de barra (una vez por proceso: por servidor con lista blanca, global sin ella); apagado ordenado (con `todo`, `bajar_lavalink` baja también el nodo, ver "API HTTP de los paneles") |
 | `cogs/music.py` | Comandos de Discord de música (wavelink), eventos de pista, el vigilante que destraba la cola y el guardado/retoma de colas; la radio sigue a lo último pedido: `rearmar_radio` cambia la `auto_queue` por el mix de YouTube Music (`list=RD<id>`, la consulta del AutoPlay de wavelink) del tema, sin él ni lo ya sonado, bajo el `_auto_lock` de wavelink y sin tocar `queue`; se dispara en segundo plano al pedir un tema suelto con `play`, `playnext` o `search` (no con playlists, Spotify ni con el autoplay apagado) y a mano con `poner_radio` (`/radio` y el botón 📻) |
 | `core/config.py` | Toda la configuración (`.env` y constantes); `.env.example` es su plantilla |
 | `core/estacion.py` | El estado de un servidor en un solo objeto (`Estacion`); `teardown` lo tira entero |
 | `core/reintentos.py` | Política de reintentos de una pista caída: función pura, el cog aplica la decisión (2 reintentos por pista; 3 caídas seguidas paran la cola y `!play` la retoma) |
-| `core/locutor.py` | El DJ frente al player: sus wavs se vuelven pistas al frente de la cola. Cada corte guarda en `presenta` su canción y `descartar_huerfanos` borra los que ya no van justo antes de ella |
 | `core/cola_spotify.py` | Carga de una lista de Spotify: busca cada nombre en YouTube y lo encola por lotes |
 | `core/controller.py` | Estado de reproducción y colas (pausa, salto, loop, mezcla, volumen 0-100) |
 | `core/messages.py`, `logging_setup.py` | Trocea mensajes al tope de Discord; configuración del log (`logs/bot.log`) |
 | `core/api.py` | API HTTP en `:9876` que consumen los paneles; también sirve el panel web en `/` (ver "API HTTP de los paneles") |
-| `core/static/panel.html` | Panel web (multiplataforma): estado, letra, buscador (`/` o Ctrl+K), cola y radio, y controles del DJ |
+| `core/static/panel.html` | Panel web (multiplataforma): estado, letra, buscador (`/` o Ctrl+K), cola y radio, pausa y salto |
 | `core/cola_web.py` | Lo que el panel web hace con la cola: buscar, agregar, quitar, mover, pasar de la radio, pausar, saltar y entrar a voz; `core/api.py` solo lee parámetros. Cada tema se identifica por `web_id`, nunca por posición ni con `==` (`Playable.__eq__` confunde duplicados), y cada cambio va sin `await` entre leer la cola y tocarla. La página elige con una clave temporal de `Cache`: ninguna dirección suya llega a Lavalink salvo un video de YouTube rearmado desde su id |
 | `core/panel.py` | Panel de botones de Discord que acompaña a la canción. Sale en el canal de `CANAL_PANEL` si lo hay y el bot puede escribir; si no, en el del último comando (la letra en vivo y los avisos van siempre a este). Los botones muestran su estado (pausa, loop, autoplay, letra) y sobreviven a un reinicio: `custom_id` fijos y una `PlayerPanel` registrada con `bot.add_view` atiende también a los paneles de antes |
 | `core/resolver.py` | El audio de YouTube: `Resolver` (una instancia compartida, `bot.resolver`) saca la URL con yt-dlp, la precarga, cambia de cliente y actualiza yt-dlp; `ResolvingPlayer` lo engancha a `play()` (ver "Audio de YouTube") |
 | `core/sponsorblock.py` | Partes de un videoclip que no son música (`music_offtopic`) por la API pública de SponsorBlock con k-anonimato, con caché. La intro se salta arrancando en su final (`ResolvingPlayer.play`); las del medio las vigila el cog con `seek` o skip. Si falla o está apagado (`SPONSORBLOCK`), el tema suena entero |
-| `core/dj.py`, `tts.py`, `feeds.py` | DJ de radio: noticias → Piper o espeak-ng (cae a espeak si Piper falla) → ffmpeg → `dj_cache/*.wav`. Habla 1 de cada 3 cortes. Sin guionista solo hay frases del banco (`dj_phrases.json` trae `intermision` y `slang`; las claves `bumper`, `ad` e `intro` se usan si se agregan) y titulares (`dj_feeds.json`). Piper es GPL y va **siempre como subproceso** (`python -m piper`), nunca importado |
-| `core/voces.py` | Voces de Piper: catálogo curado (id, tamaño y md5 fijos, URLs a `rhasspy/piper-voices`), descarga verificada a `voces/` (no se versiona) y voces instaladas |
-| `core/ajustes.py` | Ajustes persistentes de los paneles en `estado/ajustes.json` (`voz`, `filtro_radio`, `guionista`); escritura atómica |
-| `core/guionista.py` | Guionista opcional del DJ (`frases` \| `claude` \| `ollama`, `DJ_GUIONISTA`): escribe la presentación de cada tema; si falla devuelve `None` y el DJ cae a sus frases. Claude va por el SDK `anthropic`; se cambia en caliente con `elegir()` |
 | `core/spotify.py` | Embed público: de Spotify salen **solo nombres**, nunca audio |
 | `core/lyrics.py` | Letras (LRCLIB con tiempos, lyrics.ovh de respaldo) para `!lyrics` y `/api/letra`, con caché por canción |
 | `core/letra_en_vivo.py` | Letra en vivo en Discord (`/letra` y botón 🎤 del panel, apagada por defecto): `LetraEnVivo`, una por `Estacion` con su tarea y su mensaje, edita línea a línea. `indice_de` y `armar_texto` son puras (escapan el markdown de la letra, tope de 2000). Solo edita al cambiar de línea y cada `EDITAR_CADA` como mucho, y no en pausa; con letra sin tiempos o ausente avisa y no hay bucle. El cog la republica debajo del panel con cada tema y la apaga en `teardown` y al acabarse la cola. Comparte con `/api/letra` la caché `Music.letras` (clave `api.id_de_pista`) |
-| `core/salud.py` | Salud de la transmisión (`bien`, `flojo` con 2 fallos seguidos, `mudo` pasados `SILENCIO_PARA_MUDO` s al aire con cola) y hueco medido entre pistas; la leen la API y el DJ |
+| `core/salud.py` | Salud de la transmisión (`bien`, `flojo` con 2 fallos seguidos, `mudo` pasados `SILENCIO_PARA_MUDO` s al aire con cola) y hueco medido entre pistas; la lee la API |
 | `core/persistencia.py` | La cola de cada servidor en `estado/colas.json` (no se versiona): el cog la guarda sola cada 15 s y el bot la retoma al volver, si hay gente en el canal y no pasaron 6 h. `!stop`, el corte por canal vacío y la salida por inactividad la borran |
 | `scripts/lavadj-panel.py` | Panel GTK4 (proceso aparte): solo la ventana y el arranque |
 | `scripts/lavadj_panel_logica.py` | Lo del panel sin GTK (API del bot, arranque, textos, ajustes), con tests |
@@ -118,8 +112,7 @@ Cuatro cosas que hay que respetar si tocas esto:
   al empezarlo: una URL de googlevideo usada minutos después de pedida falla muchas
   veces al instante con un 302 (`Not success status code: 302`). Cuenta como final
   el inicio de la parte final que no es música de SponsorBlock, porque ahí el cog
-  salta al siguiente. Con un corte del DJ de por medio, se pide al arrancar el corte.
-  Cada precarga se usa una sola vez y solo si su URL aguanta la canción entera más
+  salta al siguiente. Cada precarga se usa una sola vez y solo si su URL aguanta la canción entera más
   10 min (`Resolver.precargar`).
 - **El enganche va en `Player.play()`** (`ResolvingPlayer`), no en el comando
   `!play`: quien va pasando de tema en tema es el AutoPlay de wavelink, y así
@@ -294,19 +287,9 @@ sea `127.0.0.1`, `localhost` o `[::1]` con su puerto (DNS rebinding) y los POST 
 | `/` | GET | El panel web |
 | `/api/status` | GET | Estado del bot, Lavalink, voz, salud de la transmisión (con el hueco entre pistas) y yt-dlp |
 | `/api/log` | GET | Últimas líneas de `bot.log` (`?lineas=1-500`) |
-| `/api/headlines` | GET | Titulares que el DJ tiene en cola |
 | `/api/letra` | GET | Letra de lo que suena, con tiempos si los hay, y por dónde va (`?servidor=<id>`; sin él, el primero que suene) |
-| `/api/dj_volume` | GET/POST | Lee o fija el volumen del DJ (`?valor=0-200`) |
-| `/api/voces` | GET | Catálogo de voces con su estado, la voz en uso y el filtro de radio |
-| `/api/voces/muestra` | GET | Frase de muestra en `audio/wav` (`?voz=<id>`) |
-| `/api/voz` | POST | Elige la voz del DJ, solo una instalada (`?voz=<id>`) |
-| `/api/voz/filtro` | POST | Enciende o apaga el filtro de radio (`?activo=1\|0`) |
-| `/api/voces/descargar` | POST | Baja una voz en segundo plano (`?voz=<id>`) |
-| `/api/voces/borrar` | POST | Borra una voz instalada que no esté en uso (`?voz=<id>`) |
-| `/api/guionista` | GET/POST | Guionista en uso, cuáles están disponibles y su modelo; con POST lo cambia y guarda la elección (`?nombre=frases\|claude\|ollama`) |
-| `/api/refresh_news` | POST | Rebaja los titulares ahora mismo |
 | `/api/radio` | POST | Rearma el autoplay desde lo que suena (`?servidor=<id>`; sin él, el primero que suene): `cog.poner_radio` y `{"ok", "aviso"}`; 503 sin cog, 409 si no suena nada |
-| `/api/cola` | GET | La cola y hasta 12 temas de la radio, cada uno con su `id`; sin los cortes del DJ. `/api/status` trae `cola_version`: el panel la pide de nuevo solo si cambia |
+| `/api/cola` | GET | La cola y hasta 12 temas de la radio, cada uno con su `id`. `/api/status` trae `cola_version`: el panel la pide de nuevo solo si cambia |
 | `/api/buscar` | POST | Hasta 10 resultados de YouTube Music, cada uno con una clave `resultado` que dura 10 min (`?q=`, texto o dirección de un video de YouTube; listas y Spotify dan 422). Es POST para que `proteger` revise el `Origin` |
 | `/api/cola` | POST | Agrega un resultado (`?resultado=` y `donde=siguiente\|final` o `puesto=<n>`; `radio=0` para no rearmar la radio); 410 si la clave venció, 409 con la cola llena |
 | `/api/cola/quitar`, `/api/cola/mover` | POST | Saca un tema (`?id=`) o lo cambia de puesto (`?id=&puesto=<n>`) |
@@ -318,7 +301,7 @@ sea `127.0.0.1`, `localhost` o `[::1]` con su puerto (DNS rebinding) y los POST 
 
 Las rutas de la cola aceptan `?servidor=<id>` (sin él, el primero en un canal de voz), dan 409 si el bot no está
 en voz y comprueban `SERVIDORES_PERMITIDOS`, porque la API no pasa por el check global de los comandos. Lo pedido
-ahí figura como «Panel web» (`config.PEDIDO_DEL_PANEL`), que el DJ no nombra.
+ahí figura como «Panel web» (`config.PEDIDO_DEL_PANEL`).
 
 ## Arranque diario
 

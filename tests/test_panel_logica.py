@@ -42,15 +42,6 @@ def test_texto_duracion(logica, segundos, esperado):
     assert logica.texto_duracion(segundos) == esperado
 
 
-@pytest.mark.parametrize("segundos, esperado", [
-    (None, "sin bajar"),
-    (0, "recién bajados"), (59, "recién bajados"),
-    (60, "hace 1 min"), (3599, "hace 59 min"), (3600, "hace 1 h 00 min"),
-])
-def test_texto_edad(logica, segundos, esperado):
-    assert logica.texto_edad(segundos) == esperado
-
-
 @pytest.mark.parametrize("linea, esperado", [
     ("2026-08-03 00:14:13,831 INFO bot: Bot listo", "00:14  bot: Bot listo"),
     ("2026-08-03 23:59:59,000 WARNING core.salud: algo  con espacios",
@@ -66,7 +57,7 @@ def test_acortar(logica, linea, esperado):
 
 
 def test_estado_ocupado_muestra_la_tarea_aunque_no_haya_bot(logica):
-    assert logica.texto_de_estado(None, ocupado=True, tarea="bajando titulares…") == "bajando titulares…"
+    assert logica.texto_de_estado(None, ocupado=True, tarea="apagando todo…") == "apagando todo…"
     assert logica.texto_de_estado({"usuario": "x"}, ocupado=True, tarea="t", vigilando=True) == "t"
 
 
@@ -119,26 +110,14 @@ def test_salud_informa_primero_lo_mas_grave(logica):
     assert "días" in logica.aviso_de_salud({"ytdlp": ytdlp})[2]    # yt-dlp viejo gana al cambio de cliente
 
 
-def test_aviso_sin_titulares_distingue_sin_feeds_de_sin_bajar(logica):
-    assert "No hay feeds" in logica.aviso_sin_titulares({})
-    assert "No hay feeds" in logica.aviso_sin_titulares({"fuentes": []})
-    assert "todavía no bajó" in logica.aviso_sin_titulares({"fuentes": ["a"]})
-
-
-def test_resumen_de_titulares(logica):
-    datos = {"titulares": [{"leido": True}, {"leido": False}, {}], "edad": 120}
-    assert logica.resumen_de_titulares(datos) == "3 TITULARES · 1 YA AL AIRE · hace 2 min"
-    assert logica.resumen_de_titulares({"titulares": [{"leido": True}]}) == "1 TITULARES · 1 YA AL AIRE · sin bajar"
-
-
 @pytest.mark.parametrize("al_aire, ocupado, vigilando, esperado", [
-    (False, False, False, (True, False, False)),
-    (True, False, False, (False, True, True)),
+    (False, False, False, (True, False)),
+    (True, False, False, (False, True)),
     # Una tarea larga en un hilo apaga todo.
-    (False, True, False, (False, False, False)),
-    (True, True, False, (False, False, False)),
+    (False, True, False, (False, False)),
+    (True, True, False, (False, False)),
     # Vigilando el arranque el bot aún no contesta: reactivar "Salir al aire" lanzaría dos.
-    (False, False, True, (False, False, False)),
+    (False, False, True, (False, False)),
 ])
 def test_botones_activos(logica, al_aire, ocupado, vigilando, esperado):
     assert logica.botones_activos(al_aire, ocupado, vigilando) == esperado

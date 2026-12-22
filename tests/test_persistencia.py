@@ -28,9 +28,8 @@ def _raw(titulo):
 
 
 class Pista:
-    def __init__(self, titulo, clip=False, raw=None):
+    def __init__(self, titulo, raw=None):
         self.raw_data = _raw(titulo) if raw is None else raw
-        self.clip = clip
 
 
 class Cola(list):
@@ -48,14 +47,10 @@ class Player:
         self.paused = False
 
 
-def _es_clip(pista):
-    return pista.clip
-
-
 def _foto(player, **kw):
     kw.setdefault("posicion", 95_000)
     kw.setdefault("autoplay", True)
-    return persistencia.tomar(player, es_clip=_es_clip, ahora=AHORA, **kw)
+    return persistencia.tomar(player, ahora=AHORA, **kw)
 
 
 def _foto_cualquiera(**cambios):
@@ -90,16 +85,8 @@ def test_la_foto_lleva_todo_lo_que_hace_falta_para_retomar_y_quien_pidio_cada_te
     }
 
 
-def test_los_cortes_del_dj_no_se_guardan_ni_cuentan_como_tema_en_curso():
-    foto = _foto(Player(Pista("corte", clip=True), [Pista("c1", clip=True), Pista("tema"), Pista("c2", clip=True)]))
-
-    assert foto["actual"] is None and foto["posicion"] == 0
-    assert foto["cola"] == [_raw("tema")]
-
-
 def test_sin_tema_ni_cola_no_hay_nada_que_retomar():
     assert _foto(Player()) is None
-    assert _foto(Player(Pista("corte", clip=True), [Pista("otro", clip=True)])) is None
 
 
 def test_sin_canal_de_voz_no_hay_foto_y_sin_canal_de_texto_queda_vacio():
@@ -109,7 +96,7 @@ def test_sin_canal_de_voz_no_hay_foto_y_sin_canal_de_texto_queda_vacio():
 
 def test_la_foto_toma_la_hora_del_reloj_si_no_se_le_da_una(monkeypatch):
     monkeypatch.setattr(persistencia, "time", SimpleNamespace(time=lambda: 123.0))
-    assert persistencia.tomar(Player(Pista("a")), posicion=0, autoplay=False, es_clip=_es_clip)["hora"] == 123.0
+    assert persistencia.tomar(Player(Pista("a")), posicion=0, autoplay=False)["hora"] == 123.0
 
 
 def test_una_pista_que_no_cabe_en_json_se_deja_fuera_y_no_rompe_la_foto(caplog):
@@ -144,7 +131,7 @@ def test_la_huella_cambia_con_cualquier_otra_cosa(cambio):
 
 
 def test_ida_y_vuelta_por_el_archivo_de_la_configuracion(archivo_de_colas):
-    fotos = {5: _foto(Player(Pista("a"), [Pista("b"), Pista("corte", clip=True), Pista("c")])), 6: _foto_cualquiera()}
+    fotos = {5: _foto(Player(Pista("a"), [Pista("b"), Pista("c")])), 6: _foto_cualquiera()}
 
     persistencia.guardar(fotos)
 

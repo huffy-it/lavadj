@@ -17,7 +17,6 @@ import discord
 import wavelink
 
 from core import config, controller, resolver
-from core.locutor import Locutor, indice_siguiente
 
 log = logging.getLogger("cola_web")
 
@@ -46,14 +45,6 @@ class ErrorWeb(Exception):
 
 
 # --- la cola vista desde la web -----------------------------------------------
-def es_corte(pista) -> bool:
-    return bool(getattr(pista, "is_dj_clip", False)) or Locutor.es_clip(pista)
-
-
-def visibles(cola) -> list:
-    return [pista for pista in cola if not es_corte(pista)]
-
-
 def id_de(pista) -> str:
     """El id de este objeto en la cola; se le asigna la primera vez que se lista."""
     propio = getattr(pista, "web_id", None)
@@ -84,7 +75,7 @@ def version(cog, vc, guild_id: int) -> str:
     """Cambia cuando cambia algo de lo que muestra `foto`; barata, va en cada sondeo."""
     radio = list(getattr(vc, "auto_queue", None) or [])[:RADIO_VISIBLE]
     huella = (
-        tuple(id_de(p) for p in visibles(getattr(vc, "queue", None) or [])),
+        tuple(id_de(p) for p in getattr(vc, "queue", None) or []),
         tuple(id_de(p) for p in radio),
         bool(getattr(vc, "armando_radio", 0)), getattr(vc, "semilla", None), _autoplay(cog, guild_id),
     )
@@ -95,8 +86,8 @@ def foto(cog, vc, guild) -> dict:
     return {
         "servidor": str(guild.id),
         "version": version(cog, vc, guild.id),
-        "cola": [tema(p) for p in visibles(vc.queue)],
-        "radio": [tema(p) for p in visibles(vc.auto_queue)[:RADIO_VISIBLE]],
+        "cola": [tema(p) for p in vc.queue],
+        "radio": [tema(p) for p in list(vc.auto_queue)[:RADIO_VISIBLE]],
         "autoplay": _autoplay(cog, guild.id),
         "semilla": getattr(vc, "semilla", None),
         "armando_radio": bool(getattr(vc, "armando_radio", 0)),
@@ -106,15 +97,13 @@ def foto(cog, vc, guild) -> dict:
 def estado_de_sala(cog, vc, guild_id: int) -> dict:
     """Lo que `/api/status` cuenta de la sala además de lo que suena; no crea la `Estacion`."""
     actual = getattr(vc, "current", None)
-    if actual is not None and es_corte(actual):
-        actual = None
     est = getattr(cog, "_estaciones", {}).get(guild_id)
     candado = getattr(vc, "_auto_lock", None)
     preparando = not getattr(vc, "playing", False) and bool(
         getattr(vc, "resolviendo", 0) or (est and est.arranque.locked()) or (candado and candado.locked())
     )
     return {
-        "en_cola": len(visibles(getattr(vc, "queue", None) or [])),
+        "en_cola": len(getattr(vc, "queue", None) or []),
         "autor": resolver.autor_de(actual) if actual is not None else None,
         "pedido_por": pedido_por(actual),
         "preparando": preparando,
@@ -123,30 +112,19 @@ def estado_de_sala(cog, vc, guild_id: int) -> dict:
     }
 
 
-def _indice(vc, puesto: int) -> int:
-    """Dónde insertar para quedar en ese puesto entre los temas visibles, sin separar un corte de su canción."""
-    indices = [i for i, pista in enumerate(vc.queue) if not es_corte(pista)]
-    if puesto > len(indices):
-        return len(vc.queue)
-    i = indices[puesto - 1]
-    if i and getattr(vc.queue[i - 1], "presenta", None) is vc.queue[i]:
-        i -= 1
-    return max(i, indice_siguiente(vc))
-
-
 def _puesto_de(vc, pista) -> int:
-    return next(n for n, p in enumerate(visibles(vc.queue), 1) if p is pista)
+    return next(n for n, p in enumerate(vc.queue, 1) if p is pista)
 
 
 def _buscar_id(cola, id_: str) -> int:
     for i, pista in enumerate(cola):
-        if getattr(pista, "web_id", None) == id_ and not es_corte(pista):
+        if getattr(pista, "web_id", None) == id_:
             return i
     raise ErrorWeb(404, "Ese tema ya no está en la cola.")
 
 
 def _hay_lugar(vc) -> None:
-    if len(visibles(vc.queue)) >= config.QUEUE_LIMIT:
+    if len(vc.queue) >= config.QUEUE_LIMIT:
         raise ErrorWeb(409, f"La cola está llena ({config.QUEUE_LIMIT} temas). Saca algo antes de agregar.")
 
 
@@ -175,18 +153,13 @@ async def _arrancar(cog, vc) -> None:
         log.exception("No pude arrancar lo agregado desde el panel")
 
 
-def _tras_cambiar(cog, vc, guild) -> None:
-    cog.locutor.descartar_huerfanos(vc)
-    _refrescar(cog, vc, guild)
-
-
 # --- cambios de cola -------------------------------------------------------------
 def quitar(cache: "Cache", cog, vc, guild, id_: str) -> dict:
     i = _buscar_id(vc.queue, id_)
     pista = vc.queue[i]
     puesto, titulo = _puesto_de(vc, pista), resolver.titulo_de(pista)
     del vc.queue[i]
-    _tras_cambiar(cog, vc, guild)
+    _refrescar(cog, vc, guild)
     return {
         "aviso": f"Saqué «{titulo}» de la cola.", "resultado": cache.guardar(pista.raw_data, pedido_por(pista)), "puesto": puesto,
         "cola": foto(cog, vc, guild),
@@ -197,11 +170,11 @@ def mover(cog, vc, guild, id_: str, puesto: int) -> dict:
     i = _buscar_id(vc.queue, id_)
     pista = vc.queue[i]
     anterior, titulo = _puesto_de(vc, pista), resolver.titulo_de(pista)
-    puesto = min(puesto, len(visibles(vc.queue)))
+    puesto = min(puesto, len(vc.queue))
     if puesto != anterior:
         del vc.queue[i]
-        vc.queue.put_at(_indice(vc, puesto), pista)
-        _tras_cambiar(cog, vc, guild)
+        vc.queue.put_at(puesto - 1, pista)
+        _refrescar(cog, vc, guild)
     return {"aviso": f"Moví «{titulo}».", "puesto_anterior": anterior, "cola": foto(cog, vc, guild)}
 
 
@@ -213,8 +186,8 @@ def pasar(cog, vc, guild, id_: str) -> dict:
     del vc.auto_queue[i]
     pista.requester, pista._recommended = config.PEDIDO_DEL_PANEL, False
     cog.estacion(guild.id).cancelar_idle()
-    vc.queue.put_at(indice_siguiente(vc), pista)
-    _tras_cambiar(cog, vc, guild)
+    vc.queue.put_at(0, pista)
+    _refrescar(cog, vc, guild)
     cog._segundo_plano(_arrancar(cog, vc))
     return {"aviso": f"Suena después: {resolver.titulo_de(pista)}", "id": id_, "cola": foto(cog, vc, guild)}
 
@@ -229,7 +202,7 @@ async def saltar(vc, pista: str) -> dict:
     actual = vc.current
     if not vc.playing or actual is None:
         raise ErrorWeb(409, "Todavía no suena el tema que sigue: espera un momento.")
-    if pista != ("" if es_corte(actual) else resolver.clave_de_pista(actual)) or getattr(vc, "saltada", None) is actual:
+    if pista != resolver.clave_de_pista(actual) or getattr(vc, "saltada", None) is actual:
         raise ErrorWeb(409, "Ese tema ya cambió.")
     # Se anota antes del `await`: un doble clic llega cuando `current` todavía es el mismo.
     vc.saltada = actual
@@ -344,9 +317,9 @@ def agregar(cache: Cache, cog, vc, guild, resultado: str, *, puesto: int | None,
     if al_final:
         indice = len(vc.queue)
     else:
-        indice = indice_siguiente(vc) if puesto is None else _indice(vc, puesto)
+        indice = 0 if puesto is None else min(puesto - 1, len(vc.queue))
     vc.queue.put_at(indice, pista)
-    _tras_cambiar(cog, vc, guild)
+    _refrescar(cog, vc, guild)
     cog._segundo_plano(_arrancar(cog, vc))
     if radio:
         cog._segundo_plano(cog._radio_tras_pedir(vc, pista))

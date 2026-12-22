@@ -55,13 +55,6 @@
   padding: 8px 24px;
 }
 
-/* Titulares en cola: los que el DJ ya leyó se apagan, no desaparecen. */
-.titulares { padding: 8px 24px; }
-.titular {
-  font-family: "Fira Code", monospace;
-  font-size: 10px;
-}
-
 /* Botón de aire: el único que se sale del estilo del sistema, porque el rojo
    de aire es la identidad del aparato. El de cortar usa .destructive-action de
    libadwaita, que ya trae los estados correctos. */
@@ -106,8 +99,6 @@ window.panel.noche { background: linear-gradient(#191512, #100D0B); }
 .panel.noche button.tirador { color: #6E5B49; }
 .panel.noche button.tirador:hover { background: #1A1512; color: #A98F6F; }
 .panel.noche .cajon { background: #0C0A09; border-top: 1px solid #241E1A; }
-.panel.noche .titular { color: #C2A98A; }
-.panel.noche .titular.leido { color: #5A4A3C; }
 .panel.noche .cajon textview, .panel.noche .cajon textview text {
   background: #0C0A09; color: #7E6A55;
 }
@@ -133,8 +124,6 @@ window.panel.dia { background: linear-gradient(#EAE6DB, #D9D4C7); }
 .panel.dia button.tirador { color: #7A6E5C; }
 .panel.dia button.tirador:hover { background: #E3DCCF; color: #4A3E2E; }
 .panel.dia .cajon { background: #F1ECE2; border-top: 1px solid #C0B6A3; }
-.panel.dia .titular { color: #3B3226; }
-.panel.dia .titular.leido { color: #9A8F7C; }
 .panel.dia .cajon textview, .panel.dia .cajon textview text {
   background: #F1ECE2; color: #6B5F4E;
 }

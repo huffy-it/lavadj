@@ -12,7 +12,7 @@ import discord
 import pytest
 from discord.ext import commands
 
-from core import config, tts
+from core import config
 from core.resolver import Resolver
 
 class Fin(Exception):
@@ -20,13 +20,11 @@ class Fin(Exception):
 
 @pytest.fixture
 def bot_mod(monkeypatch):
-    """bot.py importado sin tocar el logging de pytest ni la caché real del DJ."""
-    llamadas = []
+    """bot.py importado sin tocar el logging de pytest."""
     monkeypatch.setattr("core.logging_setup.setup_logging", lambda *a, **kw: None)
-    monkeypatch.setattr(tts, "purge_cache", lambda: llamadas.append("purge") or 0)
     sys.modules.pop("bot", None)
     modulo = importlib.import_module("bot")
-    modulo.orden = llamadas
+    modulo.orden = []
     yield modulo
     sys.modules.pop("bot", None)
 
@@ -138,22 +136,21 @@ def _con_arbol(bot_mod, monkeypatch, arbol, permitidos=()):
 
 # --- arranque y apagado -------------------------------------------------------
 
-def test_el_import_no_borra_la_cache_del_dj_y_deja_listo_el_resolver(bot_mod):
-    """Otra instancia en marcha tiene sus clips en uso; el cog y los players toman el resolver de aquí."""
-    assert bot_mod.orden == []
+def test_el_import_deja_listo_el_resolver(bot_mod):
+    """El cog y los players toman el resolver de aquí."""
     assert isinstance(bot_mod.bot.resolver, Resolver)
     assert bot_mod.bot.apagar_todo is False
 
-async def test_la_cache_se_purga_solo_despues_de_tomar_el_puerto(bot_mod, monkeypatch):
+async def test_toma_el_puerto_y_al_fallar_lo_suelta(bot_mod, monkeypatch):
     async def _fin():
         raise Fin()
 
     _sin_red(bot_mod, monkeypatch, _fin)
     with pytest.raises(Fin):
         await bot_mod.main()
-    assert bot_mod.orden == ["puerto", "purge", "limpiar"]
+    assert bot_mod.orden == ["puerto", "limpiar"]
 
-async def test_si_el_puerto_esta_ocupado_no_se_purga_nada(bot_mod, monkeypatch):
+async def test_si_el_puerto_esta_ocupado_no_arranca_nada(bot_mod, monkeypatch):
     async def _start_server(bot, apagar):
         raise OSError("address in use")
 
@@ -299,7 +296,7 @@ async def test_main_espera_el_apagado_antes_de_soltar_la_api(bot_mod, monkeypatc
     monkeypatch.setattr(bot_mod, "esperar_orden_de_apagado", _apagar_lento)
     with pytest.raises(Fin):
         await bot_mod.main()
-    assert bot_mod.orden == ["puerto", "purge", "lavalink abajo", "limpiar"]
+    assert bot_mod.orden == ["puerto", "lavalink abajo", "limpiar"]
 
 # --- configuración de la lista blanca y de yt-dlp -----------------------------
 
@@ -362,7 +359,12 @@ async def test_el_check_global_filtra_por_servidor(bot_mod, monkeypatch, barra, 
     """Con `/`, discord.py corre los checks del bot por otro camino (`HybridAppCommand._check_can_run`)."""
     monkeypatch.setattr(config, "SERVIDORES_PERMITIDOS", frozenset(permitidos))
     ctx = _ctx(guild_id, bot_mod.bot if barra else None)
-    puede = bot_mod.bot.get_command("refresh").can_run if barra else bot_mod.bot.can_run
+
+    @bot_mod.bot.hybrid_command(name="prueba", description="De prueba")
+    async def prueba(ctx):
+        pass
+
+    puede = prueba.can_run if barra else bot_mod.bot.can_run
     if pasa:
         assert await puede(ctx)
     else:
@@ -467,9 +469,3 @@ async def test_un_error_al_sincronizar_no_tumba_al_bot_ni_a_los_demas_servidores
         await bot_mod.sincronizar_comandos()
     assert arbol.sincronizados == sincronizados
     assert all(fragmento in caplog.text for fragmento in en_log)
-
-def test_refresh_tambien_es_un_comando_de_barra(bot_mod):
-    comando = bot_mod.bot.get_command("refresh")
-    assert isinstance(comando, commands.HybridCommand)
-    assert bot_mod.bot.tree.get_command("refresh") is comando.app_command
-    assert 1 <= len(comando.app_command.description) <= 100

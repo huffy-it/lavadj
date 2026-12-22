@@ -68,7 +68,7 @@ FORMATO = "bestaudio/18/best"
 
 # Campos que se le devuelven a la pista http para que se vea como la de YouTube.
 # `identifier` va incluido a propósito: es la clave con la que el cog cuenta los
-# reintentos y con la que el DJ reconoce de qué canción está hablando.
+# reintentos.
 METADATOS = ("title", "author", "identifier", "uri", "artworkUrl", "length", "isrc")
 
 # Lo mismo, pero guardado en `userData`, que es lo ÚNICO que sobrevive el viaje
@@ -88,7 +88,7 @@ INTENTOS_YTDLP = 2          # llamadas a yt-dlp por resolución ante un fallo pa
 
 # Fallos de yt-dlp que no mejoran reintentando. El orden importa: un "removed by
 # the uploader" también dice "Video unavailable", y lo que se quiere decir es lo
-# más específico. El texto de la derecha lo termina diciendo el DJ en voz, así
+# más específico. El texto de la derecha es el que se avisa en Discord, así
 # que va corto y en castellano, no como código de error.
 MOTIVOS_DEFINITIVOS = (
     ("blocked due to the claimed content", "está bloqueada"),
@@ -105,8 +105,7 @@ MOTIVOS_DEFINITIVOS = (
 RECUERDO_MAXIMO = 100
 
 # Cuántas URLs adelantadas guarda cada `Resolver`. El cog pide una por cada tema
-# que arranca (la que viene) y otra cuando arranca el corte del DJ (la que viene
-# después de él), así que casi nunca hay más de dos vivas; el resto del tope es
+# que está por terminar, así que casi nunca hay más de una viva; el resto del tope es
 # holgura por si alguien reordena la cola. Al pasarse se tira la más vieja: es la
 # que más probablemente quedó sin uso porque la sacaron de la cola.
 PRECARGAS_MAXIMAS = 4
@@ -225,7 +224,7 @@ def _pagina_de(pista: wavelink.Playable) -> str:
 
 
 def video_de(pista: wavelink.Playable) -> str:
-    """El id de YouTube de la pista; vacío si no es de YouTube (los clips del DJ)."""
+    """El id de YouTube de la pista; vacío si no es de YouTube."""
     return id_de_cancion(pista) if _pagina_de(pista) else ""
 
 
@@ -721,8 +720,7 @@ class Resolver:
           googlevideo ya caducada, así que la uri buena sale del origen guardado.
           Volver a intentar con la misma URL muerta era exactamente el bug.
 
-        Cualquier otra cosa —los clips del DJ, que no tienen origen guardado— pasa
-        derecho. Y ante cualquier tropiezo se devuelve la original en vez de
+        Cualquier otra cosa pasa derecho. Y ante cualquier tropiezo se devuelve la original en vez de
         reventar: si mañana el plugin vuelve a funcionar, el camino viejo sigue ahí.
 
         Si el cog ya pidió `precargar()` de esta pista, primero se mira esa URL
@@ -804,7 +802,7 @@ class Resolver:
 
         Es síncrona a propósito —el cog la llama desde un listener y no tiene que
         esperar nada—, pero necesita un loop en marcha. Las pistas sin página de
-        YouTube (los clips del DJ) y los videos que ya se sabe que no suenan no se
+        YouTube y los videos que ya se sabe que no suenan no se
         tocan, y pedir dos veces la misma no lanza dos yt-dlp.
         """
         pagina = _pagina_de(pista)
@@ -909,7 +907,7 @@ class ResolvingPlayer(wavelink.Player):
             kwargs["start"] = inicio
         self.resolviendo += 1
         self._turno = turno = self._turno + 1
-        self.preparando_titulo = None if getattr(track, "is_dj_clip", False) else titulo_de(track)
+        self.preparando_titulo = titulo_de(track)
         try:
             # La consulta de SponsorBlock corre junto a yt-dlp: no suma demora.
             resuelta, intro = await asyncio.gather(self.resolver.resolve(track), self.resolver.intro_de(track))

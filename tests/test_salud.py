@@ -1,4 +1,4 @@
-"""Cómo viene la transmisión (bien, flojo o mudo): una sola pieza de estado con dos salidas, el panel y el DJ.
+"""Cómo viene la transmisión (bien, flojo o mudo): lo que leen los paneles.
 
 Caso que lo motivó: bot vivo, 200 en /api/status, autoplay muerto y nada sonando.
 """
@@ -69,26 +69,6 @@ def test_al_aire_con_cola_y_sin_sonar_nada_esta_mudo(salud, reloj, fallos):
 def test_sin_cola_o_fuera_del_aire_el_silencio_no_es_estar_mudo(salud, reloj, al_aire, hay_cola):
     reloj.avanzar(600)
     assert _parte(salud, al_aire, hay_cola)["estado"] == "bien"
-
-
-def test_el_primer_tema_que_se_cae_se_avisa_con_su_motivo_si_se_sabe(salud):
-    assert "Gato por liebre" in salud.rendido("Gato por liebre")
-    frase = Salud().rendido("Gato por liebre", "está bloqueada")
-    assert "Gato por liebre" in frase and "está bloqueada" in frase
-
-
-def test_los_temas_siguientes_se_callan_y_el_resumen_sale_una_sola_vez(salud):
-    frases = [salud.rendido(f"tema {n}") for n in range(1, 9)]
-
-    assert frases[0] and frases[1:3] == [None, None]
-    resumenes = [f for f in frases[1:] if f]
-    assert len(resumenes) == 1 and "4" in resumenes[0]
-
-
-def test_si_vuelve_a_sonar_musica_se_reinicia_el_cortafuegos(salud):
-    salud.rendido("uno")
-    salud.sono()
-    assert salud.rendido("dos") is not None
 
 
 @pytest.mark.parametrize("segundos", [4.5, HUECO_MAXIMO], ids=["normal", "justo_en_el_tope"])
@@ -167,7 +147,6 @@ def test_el_hueco_viaja_en_cualquier_estado(salud, reloj):
 
 
 def test_medir_un_hueco_no_cuenta_como_que_sono_musica(salud, reloj):
-    """`arranco` también se llama con los clips del DJ; `sono()` es otra cosa."""
     salud.fallo()
     salud.fallo()
     reloj.avanzar(100)

@@ -43,7 +43,6 @@ function Preparar {
     if (-not (Test-Path $PluginJar)) { throw "Falta $PluginJar. Corre scripts\windows\setup.ps1" }
     if (-not (Get-Command java -ErrorAction SilentlyContinue)) { throw "Falta Java. Corre scripts\windows\setup.ps1" }
     Copy-Item $Yml (Join-Path $Dir "application.yml") -Force
-    New-Item -ItemType Directory -Force (Join-Path $Raiz "dj_cache") | Out-Null
 }
 
 switch ($Accion) {

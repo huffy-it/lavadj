@@ -36,11 +36,6 @@ PLUGIN_ARCHIVO="youtube-plugin-$PLUGIN_VERSION.jar"
 PLUGIN_URL="https://github.com/lavalink-devs/youtube-source/releases/download/$PLUGIN_VERSION/$PLUGIN_ARCHIVO"
 PLUGIN_SHA256="dd4b3bce50dbc7582c80776bad47bad87bef1dc683c69d66ab4a084aa3006238"
 
-# El DJ sintetiza sus clips aquí y Lavalink los abre con la fuente "local": el
-# contenedor tiene que verlos en LA MISMA ruta absoluta que usa el bot, porque
-# lo que viaja por el protocolo es la ruta tal cual.
-DJ_CACHE="$PROYECTO/dj_cache"
-
 # Compat: antes del cambio de nombre el contenedor se llamaba huffybot-lavalink.
 # Si quedó uno vivo, sigue ocupando el puerto 2333 y el nuevo no podría arrancar.
 # (Los volúmenes viejos huffybot-lavalink-plugins y lavadj-lavalink-plugins quedan
@@ -91,9 +86,8 @@ responde() {
 
 # Las etiquetas SELinux importan: sin ellas el contenedor recibe "permission
 # denied" al leer el yml y Lavalink arranca en silencio con su configuración por
-# defecto (puerto 8080, sin plugins). `Z` reetiqueta privado, `z` compartido —
-# dj_cache lo comparte con el bot, que sigue escribiendo ahí; la carpeta de
-# plugins solo la usa este contenedor, así que va privada y de solo lectura.
+# defecto (puerto 8080, sin plugins). `Z` reetiqueta privado: lo montado
+# solo lo usa este contenedor, y va de solo lectura.
 # Sin tope la JVM se reserva un cuarto de la RAM de la máquina. Un nodo para un
 # bot de música vive cómodo con un heap chico y el GC serial (un solo hilo).
 argumentos_comunes=(
@@ -104,7 +98,6 @@ argumentos_comunes=(
   --publish "127.0.0.1:$PUERTO:2333"
   --volume "$AQUI/application.yml:/opt/Lavalink/application.yml:ro,Z"
   --volume "$PLUGINS_DIR:/opt/Lavalink/plugins:ro,Z"
-  --volume "$DJ_CACHE:$DJ_CACHE:ro,z"
 )
 
 case "${1:-start}" in
@@ -114,7 +107,6 @@ case "${1:-start}" in
       exit 0
     fi
     instalar_plugin
-    mkdir -p "$DJ_CACHE"
     podman rm -f "$NOMBRE" >/dev/null 2>&1 || true
     podman run -d --replace "${argumentos_comunes[@]}" "$IMAGEN" >/dev/null
 
@@ -163,7 +155,6 @@ case "${1:-start}" in
 
   run)
     instalar_plugin
-    mkdir -p "$DJ_CACHE"
     podman rm -f "$NOMBRE" >/dev/null 2>&1 || true
     exec podman run --rm -it "${argumentos_comunes[@]}" "$IMAGEN"
     ;;

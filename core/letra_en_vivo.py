@@ -19,7 +19,6 @@ LARGO_LINEA = 200
 LARGO_TITULO = 100
 SIN_TIEMPOS = "🎤 Este tema no trae la letra con tiempos: usa `/lyrics`."
 SIN_LETRA = "🎤 No encontré la letra de este tema."
-HABLA_EL_DJ = "🎙️ Habla el DJ…"
 SIN_MENCIONES = discord.AllowedMentions.none()
 
 
@@ -93,14 +92,6 @@ class LetraEnVivo:
         """Sigue la letra de `pista` (la que suena en `vc`) en `canal`; `posicion(vc)` da los ms y `obtener()` la letra."""
         self.cancelar()
         self.tarea = asyncio.create_task(self._correr(vc, pista, canal, titulo, posicion, obtener))
-
-    async def dj(self, canal) -> None:
-        """Habla el DJ: el mensaje lo dice hasta que arranque el próximo tema."""
-        await self.detener()
-        try:
-            await self._mostrar(canal, HABLA_EL_DJ)
-        except discord.HTTPException:
-            log.warning("No pude avisar en la letra en vivo que habla el DJ", exc_info=True)
 
     async def _mostrar(self, canal, texto: str) -> None:
         """Edita el mensaje; si no hay o lo borraron, publica uno nuevo."""

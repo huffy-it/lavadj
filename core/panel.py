@@ -159,18 +159,6 @@ class PlayerPanel(discord.ui.View):
         for chunk in chunks[1:]:
             await interaction.followup.send(chunk, ephemeral=True)
 
-    @discord.ui.button(emoji="🎙️", style=discord.ButtonStyle.primary, row=2, custom_id="lavadj:dj")
-    async def dj(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if not self.cog.dj.available():
-            return await interaction.response.send_message(
-                "El DJ está apagado o no hay voz disponible.", ephemeral=True
-            )
-        self.cog.dj.force(interaction.guild.id)
-        await interaction.response.send_message(
-            "🎙️ El DJ habla en el próximo corte.", ephemeral=True
-        )
-
-    # Con rótulo: el 🎤 se parece demasiado al 🎙️ del DJ.
     @discord.ui.button(emoji="🎤", label="Letra", style=GRIS, row=2, custom_id="lavadj:letra")
     async def letra_en_vivo(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._cambiar(interaction, lambda vc: self.cog.alternar_letra(interaction.guild))

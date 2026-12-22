@@ -237,15 +237,6 @@ def veredicto_de_arranque(vigilando: tuple[int, float] | None, estado: dict | No
 
 # --- Textos ----------------------------------------------------------------
 
-def texto_edad(segundos: float | None) -> str:
-    """Cuándo se bajaron los titulares. None = nunca."""
-    if segundos is None:
-        return "sin bajar"
-    if segundos < 60:
-        return "recién bajados"
-    return f"hace {texto_duracion(segundos)}"
-
-
 def texto_duracion(segundos: float) -> str:
     minutos = int(segundos // 60)
     if minutos < 1:
@@ -297,30 +288,14 @@ def aviso_de_salud(estado: dict | None) -> tuple[str, str, str] | None:
     return None
 
 
-def aviso_sin_titulares(datos: dict) -> str:
-    """Por qué el cajón de titulares está vacío."""
-    if not datos.get("fuentes"):
-        return "No hay feeds configurados (dj_feeds.json)."
-    return "El DJ todavía no bajó noticias. Prueba «Refrescar noticias»."
-
-
-def resumen_de_titulares(datos: dict) -> str:
-    """Cabecera del cajón: cuántos hay, cuántos ya salieron al aire y qué tan frescos."""
-    titulares = datos.get("titulares") or []
-    leidos = sum(1 for t in titulares if t.get("leido"))
-    return (f"{len(titulares)} TITULARES · {leidos} YA AL AIRE"
-            f" · {texto_edad(datos.get('edad'))}")
-
-
-def botones_activos(al_aire: bool, ocupado: bool, vigilando: bool) -> tuple[bool, bool, bool]:
-    """Si están activos (Salir al aire, Cortar, Refrescar noticias).
+def botones_activos(al_aire: bool, ocupado: bool, vigilando: bool) -> tuple[bool, bool]:
+    """Si están activos (Salir al aire, Cortar).
 
     Mientras se vigila el arranque el bot todavía no contesta (al_aire es falso):
     sin `vigilando` el primer botón se reactivaba y un segundo click lanzaba un
     segundo bot.
     """
     return (not al_aire and not ocupado and not vigilando,
-            al_aire and not ocupado,
             al_aire and not ocupado)
 
 

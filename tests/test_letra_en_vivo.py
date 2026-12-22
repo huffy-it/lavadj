@@ -11,7 +11,7 @@ import pytest
 
 from core import letra_en_vivo as mod
 from core.letra_en_vivo import (
-    EDITAR_CADA, ESPERA_MAX, ESPERA_MIN, HABLA_EL_DJ, LIMITE, SIN_LETRA, SIN_TIEMPOS, LetraEnVivo, armar_texto,
+    EDITAR_CADA, ESPERA_MAX, ESPERA_MIN, LIMITE, SIN_LETRA, SIN_TIEMPOS, LetraEnVivo, armar_texto,
     espera_hasta, indice_de,
 )
 from core.lyrics import Letra
@@ -311,30 +311,6 @@ async def test_el_mensaje_no_menciona_a_nadie_aunque_la_letra_traiga_un_everyone
     )
 
 
-async def test_el_dj_edita_el_mensaje_y_corta_el_seguimiento(escena):
-    escena.congelar = 3
-    en_vivo = escena.en_vivo()
-    tarea = escena.seguir(en_vivo)
-    await _hasta(lambda: escena.congelada)
-    await en_vivo.dj(escena.canal)
-    assert escena.canal.mensajes[0].contenido == HABLA_EL_DJ
-    assert tarea.cancelled() and en_vivo.tarea is None
-    assert len(escena.canal.mensajes) == 1
-
-
-async def test_si_habla_el_dj_sin_mensaje_lo_publica(escena):
-    en_vivo = escena.en_vivo()
-    await en_vivo.dj(escena.canal)
-    assert [h.contenido for h in escena.canal.hechos] == [HABLA_EL_DJ]
-
-
-async def test_si_no_puede_avisar_del_dj_lo_anota_y_sigue(escena, caplog):
-    escena.canal.falla_el_envio = _http(403)
-    with caplog.at_level("WARNING", logger="letra"):
-        await escena.en_vivo().dj(escena.canal)
-    assert "habla el DJ" in caplog.text
-
-
 async def test_si_borraron_el_mensaje_lo_vuelve_a_publicar_y_sigue_editando_el_nuevo(escena):
     escena.congelar = 3
     escena.termina_a_los(FIN)
@@ -392,7 +368,7 @@ async def test_parar_corta_el_seguimiento_y_borra_el_mensaje_pero_sigue_prendida
 async def test_apagar_ademas_la_deja_apagada(escena):
     en_vivo = escena.en_vivo()
     en_vivo.activa = True
-    await en_vivo.dj(escena.canal)
+    await en_vivo._mostrar(escena.canal, "letra")
     await en_vivo.apagar()
     assert en_vivo.activa is False and escena.canal.mensajes[0].borrado and en_vivo.mensaje is None
 
@@ -407,7 +383,7 @@ async def test_parar_sin_nada_en_marcha_no_hace_nada_y_una_letra_nueva_esta_apag
 
 async def test_si_no_puede_borrar_el_mensaje_no_falla_y_lo_suelta(escena):
     en_vivo = escena.en_vivo()
-    await en_vivo.dj(escena.canal)
+    await en_vivo._mostrar(escena.canal, "letra")
     escena.canal.falla_al_borrar = True
     await en_vivo.parar()
     assert en_vivo.mensaje is None

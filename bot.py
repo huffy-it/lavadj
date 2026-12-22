@@ -20,11 +20,9 @@ PLAZO_BAJAR_LAVALINK = 30   # segundos que se le da al script que baja el nodo
 setup_logging(LOG_DIR)
 log = logging.getLogger("bot")
 
-# Importar core.tts DESPUÉS de configurar el logging.
+# Después de configurar el logging.
 from core.api import start_server                          # noqa: E402
 from core.resolver import Resolver                          # noqa: E402
-from core.feeds import invalidate_all as invalidate_feeds   # noqa: E402
-from core.tts import purge_cache as purge_dj_cache          # noqa: E402
 
 intents = discord.Intents.default()
 intents.message_content = True
@@ -195,16 +193,6 @@ async def on_command_error(ctx: commands.Context, error: commands.CommandError):
         raise error
 
 
-@bot.hybrid_command(name='refresh', description="Vence los titulares del DJ para que baje noticias nuevas")
-async def refresh_news(ctx: commands.Context):
-    """Vence la caché de titulares: el DJ baja noticias nuevas en el próximo corte."""
-    tocadas = invalidate_feeds()
-    await ctx.send(
-        f"Titulares vencidos ({tocadas} feeds limpios). "
-        "El DJ los rebajará en el próximo corte."
-    )
-
-
 async def conectar_lavalink() -> None:
     """Engancha el nodo de audio. Reintenta: el contenedor puede tardar en subir."""
     nodo = wavelink.Node(
@@ -290,9 +278,6 @@ async def main():
             log.debug("%s no disponible en esta plataforma", señal)
 
     api_runner = await start_server(bot, apagar)
-    # Después de bindear el puerto, no antes: si ya hay otro bot corriendo, esto
-    # muere aquí con "address in use" sin haberle borrado los clips en uso.
-    log.info("Caché limpiada: %s del DJ", purge_dj_cache())
     mantenimiento = apagado = None
     try:
         async with bot:

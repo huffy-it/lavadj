@@ -29,7 +29,7 @@ cat > "$MENU/$NOMBRE" <<EOF
 Type=Application
 Name=LavaDJ
 GenericName=Control de transmisión
-Comment=Levantar, cortar y refrescar las noticias del bot de Discord
+Comment=Levantar y cortar la transmisión del bot de Discord
 Exec=/usr/bin/python3 $PANEL
 Path=$PROYECTO
 Icon=$ICONO

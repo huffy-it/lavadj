@@ -1,6 +1,6 @@
 # LavaDJ
 
-Bot de Discord que pone música en un canal de voz con un locutor de radio entre canción y canción. Corre en tu máquina, en Linux o en Windows, y se maneja con comandos, con botones en Discord y con un panel de control.
+Bot de Discord que pone música en un canal de voz y sigue solo, como una radio, cuando se acaba la cola. Corre en tu máquina, en Linux o en Windows, y se maneja con comandos, con botones en Discord y con un panel de control.
 
 > Proyecto escrito en su mayor parte con ayuda de IA (Claude) y revisado por su dueño, no por un equipo profesional. Tiene tests, pero úsalo bajo tu propio riesgo.
 
@@ -9,7 +9,6 @@ Bot de Discord que pone música en un canal de voz con un locutor de radio entre
 - **Música** de YouTube, de Spotify (solo toma los nombres; el audio siempre sale de YouTube) y de otras fuentes de Lavalink con su URL (SoundCloud, Bandcamp, Vimeo, Twitch y audio directo).
 - **Comandos con `!` y con `/`**, con autocompletado en `/play` y `/playnext`, y un **panel de botones** en Discord que acompaña a cada canción.
 - **Autoplay y radio**: al acabarse la cola sigue con temas parecidos, y la radio sigue al último tema que pides. El botón 📻 del panel de Discord, `/radio` y el botón del panel web la rearman a partir de lo que suena.
-- **DJ de radio** con voz neuronal de Piper o con `espeak-ng`, filtro de radio y titulares de noticias. Un guionista opcional (Claude u Ollama) presenta cada tema.
 - **Letra en vivo** en Discord (un mensaje que se edita línea a línea) y sincronizada en el panel web.
 - **SponsorBlock**: salta las partes de un videoclip que no son la canción.
 - **Aguanta fallos**: retoma la cola si el bot se reinicia y se arregla solo cuando YouTube deja de dar audio (cambia de cliente, actualiza yt-dlp, reintenta las pistas caídas).
@@ -35,7 +34,7 @@ Necesitas Python y `winget` (viene con Windows 11). Desde la raíz del proyecto,
 powershell -ExecutionPolicy Bypass -File scripts\windows\setup.ps1   # una sola vez
 ```
 
-`setup.ps1` crea el venv, instala las dependencias, Java 21, ffmpeg y eSpeak NG, descarga Lavalink y su plugin de YouTube y crea `.env`. Abre una terminal nueva si winget instaló algo, pon tu `DISCORD_TOKEN` en `.env` y arranca:
+`setup.ps1` crea el venv, instala las dependencias, y Java 21, descarga Lavalink y su plugin de YouTube y crea `.env`. Abre una terminal nueva si winget instaló algo, pon tu `DISCORD_TOKEN` en `.env` y arranca:
 
 ```powershell
 scripts\windows\start.ps1                  # levanta Lavalink, abre el panel web y corre el bot
@@ -43,7 +42,7 @@ scripts\windows\start.ps1                  # levanta Lavalink, abre el panel web
 
 ### Linux
 
-Instala con tu gestor `podman`, `espeak-ng`, `ffmpeg` y `curl`. No hace falta Java: se lo lleva adentro el contenedor de Lavalink (útil en distros inmutables como Bazzite). Necesitas Python 3.10 o superior.
+Instala con tu gestor `podman` y `curl`. No hace falta Java: se lo lleva adentro el contenedor de Lavalink (útil en distros inmutables como Bazzite). Necesitas Python 3.10 o superior.
 
 ```bash
 git clone https://github.com/huffy-it/lavadj.git
@@ -64,7 +63,6 @@ Todo sale del `.env`; su plantilla, [`.env.example`](.env.example), explica cada
 - `DISCORD_TOKEN`: el token del bot. Es lo único obligatorio.
 - `SERVIDORES_PERMITIDOS`: los servidores donde puede funcionar. Vacía, acepta cualquiera.
 
-El guionista del DJ viene apagado (`DJ_GUIONISTA=frases`). Con `claude` usa la API de Anthropic y **cobra por uso**; con `ollama` usa un modelo local y gratis.
 
 ## Uso
 
@@ -81,10 +79,9 @@ El prefijo por defecto es `!` (cámbialo con `PREFIX`) y `!help` lista los coman
 | `!autoplay [on\|off]` | Al vaciarse la cola, sigue solo con temas parecidos |
 | `!radio` | Rearma la radio a partir de lo que suena |
 | `!lyrics [artista - canción]`, `!letra [on\|off]` | Letra completa; letra en vivo en el chat |
-| `!dj`, `!dj on\|off`, `!dj vol [0-200]` | El DJ habla en el próximo corte; se enciende o apaga; volumen de su voz |
-| `!panel`, `!refresh` | Vuelve a publicar el panel de botones; renueva los titulares del DJ |
+| `!panel` | Vuelve a publicar el panel de botones |
 
-El **panel de botones** que acompaña a cada tema tiene pausa, salto, parar, repetición, mezcla, volumen, cola, 🎙️ (DJ), 🎤 (letra en vivo), 🔮 (autoplay) y 📻 (radio). El **panel web** está en <http://127.0.0.1:9876/> mientras el bot esté arriba: muestra el estado, la letra, el log y los titulares; deja buscar música (tecla `/`), elegir qué suena después, ordenar la cola, pausar, saltar y meter al bot en un canal de voz, y también elegir la voz del DJ, el filtro de radio y el guionista. La API escucha solo en `127.0.0.1` y no tiene autenticación: no la expongas a la red. Si los `/` no aparecen, reinvita al bot con el permiso `applications.commands`.
+El **panel de botones** que acompaña a cada tema tiene pausa, salto, parar, repetición, mezcla, volumen, cola, 🎤 (letra en vivo), 🔮 (autoplay) y 📻 (radio). El **panel web** está en <http://127.0.0.1:9876/> mientras el bot esté arriba: muestra el estado, la letra y el log; deja buscar música (tecla `/`), elegir qué suena después, ordenar la cola, pausar, saltar y meter al bot en un canal de voz, y también elegir la voz del DJ, el filtro de radio y el guionista. La API escucha solo en `127.0.0.1` y no tiene autenticación: no la expongas a la red. Si los `/` no aparecen, reinvita al bot con el permiso `applications.commands`.
 
 ## Arranque diario
 
@@ -106,4 +103,4 @@ En Windows, `.venv\Scripts\python.exe` en lugar de `.venv/bin/python`. Antes de 
 
 ## Licencia
 
-[MIT](LICENSE). Piper (`piper-tts`) es GPL-3.0: LavaDJ lo corre siempre como proceso aparte (`python -m piper`) y nunca lo importa. El proyecto no usa credenciales de YouTube: ni cuentas, ni cookies, ni sesiones.
+[MIT](LICENSE). El proyecto no usa credenciales de YouTube: ni cuentas, ni cookies, ni sesiones.

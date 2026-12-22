@@ -320,8 +320,8 @@ def test_la_pista_que_suena_conserva_el_encoded_del_stream_y_muestra_los_datos_d
 
 async def test_lo_que_no_es_de_youtube_pasa_derecho(res, monkeypatch):
     pedidas = _dobles(res, monkeypatch)
-    clip = FakePlayable(source="local", uri="/tmp/dj_abc.wav")
-    assert await res.resolve(clip) is clip and pedidas == []
+    local = FakePlayable(source="local", uri="/tmp/otra.wav")
+    assert await res.resolve(local) is local and pedidas == []
 
 @pytest.mark.parametrize("caso", ["sin_url", "vacio", "falla"])
 async def test_si_yt_dlp_o_lavalink_no_pueden_se_devuelve_la_original(res, monkeypatch, caso):
@@ -662,11 +662,11 @@ async def test_pedir_dos_veces_la_misma_precarga_no_lanza_dos_yt_dlp_y_una_resue
     await _esperar_precargas(res)
     assert pedidas == [pista.uri, "https://www.youtube.com/watch?v=abc"] and list(res._precargas) == ["abc"]
 
-async def test_los_clips_del_dj_las_pistas_sin_pagina_y_los_videos_sin_caso_no_se_precargan(res, monkeypatch):
+async def test_lo_que_no_es_de_youtube_las_pistas_sin_pagina_y_los_videos_sin_caso_no_se_precargan(res, monkeypatch):
     pedidas = _dobles(res, monkeypatch)
     sin_caso = FakePlayable()
     res._sin_caso[sin_caso.uri] = "la borraron"
-    res.precargar(FakePlayable(source="local", uri="/tmp/dj_abc.wav", identifier="dj_abc"))
+    res.precargar(FakePlayable(source="local", uri="/tmp/otra.wav", identifier="otra"))
     res.precargar(FakePlayable(source="youtube", uri="", identifier="sin-uri"))
     res.precargar(sin_caso)
     assert res._precargas == {}
@@ -1123,7 +1123,7 @@ async def test_la_consulta_de_sponsorblock_corre_junto_a_yt_dlp(monkeypatch):
 async def test_las_pistas_que_no_son_de_youtube_no_preguntan_nada(monkeypatch):
     sb = SBQueAnota({"abc": [INTRO]})
     vc, recibidos = _player_con(monkeypatch, sb)
-    await vc.play(FakePlayable(source="local", uri="file:///dj_cache/corte.wav", identifier="corte"))
+    await vc.play(FakePlayable(source="local", uri="file:///musica/local.wav", identifier="local"))
     assert sb.preguntados == [] and recibidos == [{}]
 
 async def test_si_sponsorblock_no_responde_la_cancion_suena_entera(monkeypatch, caplog):
@@ -1157,13 +1157,13 @@ async def test_precargar_tambien_pide_los_segmentos_de_la_que_viene(monkeypatch)
     await asyncio.sleep(0)
     assert sb.preguntados == ["abc"] and res.segmentos_de(pista) == (INTRO, DEL_MEDIO)
 
-async def test_precargar_no_pide_segmentos_de_un_clip_ni_de_un_video_sin_caso(monkeypatch):
+async def test_precargar_no_pide_segmentos_de_lo_que_no_es_de_youtube_ni_de_un_video_sin_caso(monkeypatch):
     sb = SBQueAnota()
     res = resolver.Resolver(sponsorblock=sb)
     _dobles(res, monkeypatch)
     bloqueado = _de_youtube("bloqueado")
     res._anotar_sin_caso(bloqueado.uri, "está bloqueada")
-    res.precargar(FakePlayable(source="local", uri="file:///dj_cache/corte.wav", identifier="corte"))
+    res.precargar(FakePlayable(source="local", uri="file:///musica/local.wav", identifier="local"))
     res.precargar(bloqueado)
     await asyncio.sleep(0)
     assert sb.preguntados == []

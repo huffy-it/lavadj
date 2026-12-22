@@ -1,4 +1,4 @@
-# Prepara LavaDJ en Windows: Java, ffmpeg, espeak-ng, yt-dlp, Lavalink.jar y su plugin de YouTube.
+# Prepara LavaDJ en Windows: Java, yt-dlp, Lavalink.jar y su plugin de YouTube.
 # Uso (desde la raíz del proyecto):  powershell -ExecutionPolicy Bypass -File scripts\windows\setup.ps1
 # Es repetible: lo que ya está instalado se salta.
 $ErrorActionPreference = "Stop"
@@ -16,10 +16,7 @@ if (-not (Test-Path .venv)) { python -m venv .venv }
 .\.venv\Scripts\python.exe -m pip install -q -r requirements.txt
 
 # 2. Programas del sistema
-if (-not (Tiene java))       { InstalarPaquete "EclipseAdoptium.Temurin.21.JRE" }
-if (-not (Tiene ffmpeg))     { InstalarPaquete "Gyan.FFmpeg" }
-$espeak = (Tiene espeak-ng) -or (Test-Path "$env:ProgramFiles\eSpeak NG\espeak-ng.exe")
-if (-not $espeak)            { InstalarPaquete "eSpeak-NG.eSpeak-NG" }
+if (-not (Tiene java)) { InstalarPaquete "EclipseAdoptium.Temurin.21.JRE" }
 
 # 3. Lavalink.jar y el plugin de YouTube
 New-Item -ItemType Directory -Force lavalink | Out-Null
@@ -61,7 +58,6 @@ if (-not (Test-Path "lavalink\plugins\$PluginArchivo")) {
 
 # 4. Archivos de configuración
 if (-not (Test-Path .env)) { Copy-Item .env.example .env; Write-Host "-> creé .env: pon adentro tu DISCORD_TOKEN" }
-if (-not (Test-Path dj_feeds.json)) { Copy-Item dj_feeds.example.json dj_feeds.json }
 
 Write-Host "`nListo. Si winget instaló algo, abre una terminal NUEVA para que tome el PATH."
 Write-Host "Después: scripts\windows\start.ps1"

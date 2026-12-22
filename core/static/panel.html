@@ -19,7 +19,7 @@
   small,.small { font-size:13px; color:var(--mut); }
   code { font-family:var(--mono); font-size:.92em; }
   .mono { font-family:var(--mono); font-variant-numeric:tabular-nums; }
-  .lbl,.control-label,.pais,.lyrics-foot,.letra summary h2 { font:500 11px/1.4 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--mut); }
+  .lbl,.lyrics-foot,.letra summary h2 { font:500 11px/1.4 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--mut); }
   button { display:inline-flex; align-items:center; justify-content:center; gap:8px; max-width:100%; padding:9px 14px; border:1px solid var(--line2); border-radius:2px; background:transparent; cursor:pointer; font:500 12px/1.4 var(--mono); letter-spacing:.08em; text-transform:uppercase; overflow-wrap:anywhere; }
   button:hover:not(:disabled,[aria-disabled=true]) { border-color:var(--fg); }
   button:active:not(:disabled,[aria-disabled=true]) { background:var(--bg2); }
@@ -80,59 +80,10 @@
   #letraCaja.plana p:empty { height:1em; }
   .lyrics-foot { padding-top:14px; border-top:1px solid var(--line); }
   .block { padding:40px 0 0; }
-  .block-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 16px; margin-bottom:16px; }
-  .block-head h2 { font:600 11px/1.4 var(--mono); letter-spacing:.12em; text-transform:uppercase; }
-  #vozResumen { font:11px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--mut); }
-  .cells { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr); gap:1px; background:var(--line); border:1px solid var(--line); }
-  .cell { background:var(--bg); padding:22px; min-width:0; }
-  .volume-label { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; }
-  #volTxt { font:300 44px/1 var(--mono); letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
-  #vol { appearance:none; display:block; width:100%; height:30px; margin:16px 0 0; background:transparent; cursor:pointer; }
-  #vol::-webkit-slider-runnable-track { height:2px; background:var(--line2); }
-  #vol::-webkit-slider-thumb { appearance:none; width:10px; height:24px; margin-top:-11px; border-radius:1px; background:var(--fg); }
-  #vol::-moz-range-track { height:2px; background:var(--line2); }
-  #vol::-moz-range-thumb { width:10px; height:24px; border:0; border-radius:1px; background:var(--fg); }
-  #vol:disabled { opacity:.4; cursor:not-allowed; }
-  .range-ends { display:flex; justify-content:space-between; margin-top:2px; color:var(--dim); font-size:10px; }
-  #djEstado { display:block; margin-top:14px; }
-  .control-label { display:block; margin-bottom:12px; }
-  .voice-current { font-size:24px; font-weight:600; font-stretch:semi-condensed; line-height:1.15; overflow-wrap:anywhere; }
-  #vozDetalle { display:block; margin-top:6px; }
-  .filter { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:22px; padding-top:18px; border-top:1px solid var(--line); cursor:pointer; font-size:14px; }
-  #filtro { appearance:none; position:relative; flex-shrink:0; margin:0; width:38px; height:20px; border:1px solid var(--line2); border-radius:2px; background:var(--bg2); cursor:pointer; }
-  #filtro::before { content:''; position:absolute; top:3px; left:3px; width:12px; height:12px; border-radius:1px; background:var(--mut); transition:left .15s; }
-  #filtro:checked { border-color:var(--acc); }
-  #filtro:checked::before { left:21px; background:var(--acc); }
-  #filtro:disabled { opacity:.4; cursor:not-allowed; }
-  .voice-picker { border:1px solid var(--line); border-top:0; }
-  .voice-picker>summary { padding:13px 22px; cursor:pointer; list-style:none; font:500 11px/1.4 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--mut); }
-  .voice-picker>summary::-webkit-details-marker { display:none; }
-  .voice-picker>summary::before { content:'+ '; }
-  .voice-picker[open]>summary::before { content:'− '; }
-  .voice-picker>summary:hover { color:var(--fg); }
-  .voice-list { padding:0 22px 18px; }
-  .pais { margin:20px 0 4px; color:var(--dim); }
-  .voz { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 14px; padding:11px 0; border-bottom:1px solid var(--line); min-width:0; }
-  .voz>span { min-width:0; overflow-wrap:anywhere; }
-  .voz .uso { margin-left:6px; color:var(--acc); font:11px var(--mono); letter-spacing:.08em; text-transform:uppercase; }
-  .botones { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
-  .voz button { padding:6px 10px; font-size:11px; }
-  .voz progress { width:90px; accent-color:var(--acc); }
   button.bad { color:var(--bad); }
   button.bad:hover:not(:disabled) { border-color:var(--bad); }
   .err { color:var(--bad); font-size:13px; overflow-wrap:anywhere; }
   .err:not(:empty) { margin-top:10px; }
-  .news-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
-  #edad { color:var(--mut); font-size:12px; }
-  #refrescar { padding:6px 10px; font-size:11px; }
-  #titulares { display:grid; grid-template-columns:1fr 1fr; column-gap:48px; counter-reset:titular; list-style:none; padding:0; margin:0; border-top:1px solid var(--line); }
-  #titulares li { counter-increment:titular; display:grid; grid-template-columns:34px minmax(0,1fr); gap:4px 10px; padding:14px 0; border-bottom:1px solid var(--line); font-size:15px; line-height:1.4; overflow-wrap:anywhere; }
-  #titulares li::before { content:counter(titular,decimal-leading-zero); color:var(--dim); font:12px/1.8 var(--mono); }
-  #titulares li small { grid-column:2; font:10px var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
-  #titulares li.leido { color:var(--dim); }
-  #titulares li.leido>span { text-decoration:line-through; text-decoration-color:var(--line2); }
-  #titularesVacios,#noticiasError { margin:0; padding:14px 0; }
-  #noticiasError:empty { display:none; }
   .dos { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:36px 48px; }
   .dos section { min-width:0; }
   .dos ol,.dos ul { list-style:none; margin:0; padding:0; }
@@ -191,11 +142,11 @@
   #voz { overflow-wrap:anywhere; }
   #log { margin:0; padding:14px; max-height:300px; overflow-y:auto; overflow-wrap:anywhere; white-space:pre-wrap; border:1px solid var(--line); background:var(--bg2); color:var(--mut); font:11px/1.8 var(--mono); scrollbar-width:thin; }
   .power { text-align:right; max-width:320px; flex-shrink:0; }
-  @media(max-width:860px) { main { padding:0 20px 28px; } .stage { grid-template-columns:1fr; } .now { padding:36px 0 32px; border-right:0; border-bottom:1px solid var(--line); } .now-foot { padding-top:36px; } .lyrics-panel { padding:32px 0 20px; } #letraCaja { min-height:200px; max-height:360px; font-size:21px; } .cells { grid-template-columns:1fr; } #titulares { grid-template-columns:1fr; } .dos { grid-template-columns:minmax(0,1fr); } }
-  @media(max-width:460px) { main { padding:0 14px 24px; } .mast { gap:12px; } #usuario { display:none; } .brand-name { font-size:19px; } #cancion { font-size:38px; } #elegirServidor { width:100%; } #selectorServidor { flex:1; max-width:none; } .cell { padding:18px; } .voice-picker>summary,.voice-list { padding-left:18px; padding-right:18px; } .footer { flex-wrap:wrap; } .diagnostics { flex-basis:100%; } .power { text-align:left; } .row { flex-wrap:wrap; gap:2px; } .row span:last-child { text-align:left; } }
-  @media(pointer:coarse) { button,select,summary { min-height:44px; } #vol { height:44px; } .filter { min-height:52px; } select { font-size:16px!important; } }
+  @media(max-width:860px) { main { padding:0 20px 28px; } .stage { grid-template-columns:1fr; } .now { padding:36px 0 32px; border-right:0; border-bottom:1px solid var(--line); } .now-foot { padding-top:36px; } .lyrics-panel { padding:32px 0 20px; } #letraCaja { min-height:200px; max-height:360px; font-size:21px; } .dos { grid-template-columns:minmax(0,1fr); } }
+  @media(max-width:460px) { main { padding:0 14px 24px; } .mast { gap:12px; } #usuario { display:none; } .brand-name { font-size:19px; } #cancion { font-size:38px; } #elegirServidor { width:100%; } #selectorServidor { flex:1; max-width:none; } .footer { flex-wrap:wrap; } .diagnostics { flex-basis:100%; } .power { text-align:left; } .row { flex-wrap:wrap; gap:2px; } .row span:last-child { text-align:left; } }
+  @media(pointer:coarse) { button,select,summary { min-height:44px; } select { font-size:16px!important; } }
   @media(max-width:600px) { main { padding-bottom:96px; } #abrir,.ayuda { display:none; } #fab { display:inline-flex; position:fixed; z-index:10; right:14px; bottom:calc(14px + env(safe-area-inset-bottom)); min-height:52px; padding:12px 20px; border-color:var(--acc); color:var(--acc); background:var(--bg); } dialog { width:100%; height:100dvh; max-height:100dvh; margin:0; border:0; } .fila { flex-wrap:wrap; gap:6px 8px; } .fila>[role=gridcell]:first-child { flex-basis:100%; } .larga { display:none; } .corta { display:inline; } }
-  @media(prefers-reduced-motion:reduce) { #letraCaja.sync p,#filtro::before { transition:none; } .dot.ok { animation:none; } .espera::after { animation:none; width:100%; opacity:.5; } }
+  @media(prefers-reduced-motion:reduce) { #letraCaja.sync p { transition:none; } .dot.ok { animation:none; } .espera::after { animation:none; width:100%; opacity:.5; } }
 </style>
 </head>
 <body>
@@ -229,27 +180,6 @@
     <section aria-labelledby="hCola"><div class="cab"><h2 id="hCola" tabindex="-1">A continuación</h2><span id="nCola" class="lbl"></span></div><ol id="listaCola"><li class="vacio">Esperando al bot…</li></ol></section>
     <section aria-labelledby="hRadio"><div class="cab"><h2 id="hRadio" tabindex="-1">De la radio</h2><span id="semilla" class="small"></span></div><div id="lineaRadio" class="linea"></div><ul id="listaRadio"></ul></section>
   </div>
-  <section class="block" aria-label="Controles del DJ">
-    <div class="block-head"><h2>Voz del DJ</h2><span id="vozResumen">Cargando…</span></div>
-    <div class="cells">
-      <div class="cell">
-        <div class="volume-label"><label for="vol" class="control-label">Volumen de la voz</label><output id="volTxt" for="vol">—</output></div>
-        <input id="vol" type="range" min="0" max="200" step="5" value="0" aria-label="Volumen de la voz del DJ">
-        <div class="range-ends mono"><span>0</span><span>100</span><span>200</span></div><small id="djEstado">Cargando estado del DJ…</small><div id="volumenError" class="err" role="status"></div>
-      </div>
-      <div class="cell"><span class="control-label">Voz actual</span><div id="vozActual" class="voice-current">Cargando…</div><small id="vozDetalle"></small></div>
-      <div class="cell">
-        <label for="guionistas" class="control-label">Guionista</label><select id="guionistas" aria-label="Guionista del DJ"><option value="">Cargando…</option></select><div id="guionistaFallo" class="err" role="status"></div><div id="guionistaError" class="err" role="status"></div>
-        <label class="filter" for="filtro"><span>Filtro de radio</span><input id="filtro" type="checkbox"></label>
-      </div>
-    </div>
-    <details class="voice-picker"><summary>Cambiar voz</summary><div class="voice-list"><div id="sinPiper" class="err" hidden>Falta Piper, el motor de las voces neuronales: instálalo con <code>pip install piper-tts</code> en el venv del bot y reinicia. Mientras tanto, el DJ usa la voz del sistema.</div><div id="voces">Cargando catálogo de voces…</div><div id="vocesError" class="err" role="status"></div></div></details>
-    <audio id="muestra" preload="none"></audio>
-  </section>
-  <section class="block" aria-label="Titulares del DJ">
-    <div class="block-head"><h2>En el guion</h2><div class="news-actions"><span id="edad" class="mono">Cargando…</span><button id="refrescar" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5m-4-4a8 8 0 0 1 13-3l2 2M4 17l2 2a8 8 0 0 0 13-3"/></svg>Actualizar</button></div></div>
-    <ul id="titulares"></ul><p id="titularesVacios" class="small" hidden>No hay titulares pendientes.</p><p id="noticiasError" class="err" role="status"></p>
-  </section>
   <footer class="footer">
     <details class="diagnostics"><summary>Diagnóstico y registro</summary><div class="diagnostic-body"><h2>Estado de la radio</h2><div class="row"><span>Bot</span><span id="bot">Cargando…</span></div><div class="row"><span>Lavalink · Audio</span><span id="lava">Cargando…</span></div><div class="row"><span>Transmisión</span><span id="salud">Cargando…</span></div><div class="row"><span>yt-dlp</span><span id="ytdlp">Cargando…</span></div><div class="row"><span>Servidores</span><span id="servidores">Cargando…</span></div><h2>Canales de voz</h2><div id="voz">Esperando al bot…</div><h2>Registro reciente</h2><pre id="log">Cargando registro…</pre></div></details>
     <div class="power"><button id="parar" type="button" class="bad">Apagar todo</button><div id="pararError" class="err" role="status"></div></div>
@@ -282,9 +212,7 @@ async function api(ruta, opts = {}, plazo = 12000) {
   } finally { clearTimeout(limite); }
 }
 let conectado = false, actualizando = false, apagando = false, apagadoConfirmado = false, enviandoStop = false;
-let moviendo = false, guardandoVolumen = false, cargandoVolumen = false, volumenListo = false, revisionVolumen = 0;
-let refrescando = false, cargandoNoticias = false, revisionNoticias = 0, cargandoLog = false;
-let pidiendoRadio = false, avisoRadio = null, armado = null, servidorElegido = null, ultimoEstado = null, vistaServidores = '';
+let cargandoLog = false, pidiendoRadio = false, avisoRadio = null, armado = null, servidorElegido = null, ultimoEstado = null, vistaServidores = '';
 let sala = null, anclaPista = null, repetirEstado = false;
 // foto es la cola del servidor destino; entrado cubre el hueco entre /api/entrar y el siguiente sondeo.
 let foto = null, errorCola = '', revisionCola = 0, cargandoCola = false, ocupado = false, entrado = null, deshacerUltimo = null;
@@ -292,12 +220,6 @@ let esperaBusqueda = null, versionBusqueda = 0, mostrada = null, resultados = []
 let canales = null, errorCanales = '', cargandoCanales = false, entrando = false, pendiente = null, vistaSala = '';
 const pedidos = new Map(), dlg = $('paleta'), campoQ = $('consulta'), filas = $('resultados');
 const TITULO = document.title;
-const CALIDAD = {x_low:'muy baja', low:'baja', medium:'media', high:'alta'};
-let datosVoces = null, vistaVoces = '', escuchando = null, sondeoVoces = null, tiempoMuestra = null;
-let cargandoVoces = false, vozPendiente = false, filtroPendiente = false, revisionVoces = 0;
-const GUIONISTAS = [['frases', 'Frases fijas'], ['claude', 'Claude (API, cobra por uso)'], ['ollama', 'Ollama (local)']];
-const SIN_GUIONISTA = {claude:'falta el SDK de anthropic', ollama:'no responde'};
-let datosGuionista = null, vistaGuionistas = '', cargandoGuionista = false, guionistaPendiente = false, revisionGuionista = 0;
 const caja = $('letraCaja'), det = $('letraDet');
 const AVISOS = {sin_letra:'No encontré la letra de esta canción.', error:'No pude buscar la letra.', nada_sonando:'No hay ninguna canción sonando.'};
 let letra = {pista:null, servidor:null, sync:false, lineas:[]}, pedida = null, ancla = null, activa = -1, libre = 0, versionLetra = 0;
@@ -305,12 +227,9 @@ const claveSala = v => v && v.pista ? String(v.id) + ':' + v.pista : null;
 const operativo = () => conectado && !apagando && !enviandoStop;
 function habilitarControles() {
   const listo = operativo();
-  $('vol').disabled = !listo || !volumenListo || guardandoVolumen;
-  $('filtro').disabled = !listo || !datosVoces || filtroPendiente || vozPendiente;
-  $('guionistas').disabled = !listo || !datosGuionista || guionistaPendiente;
-  $('refrescar').disabled = !listo || refrescando; $('parar').disabled = !listo;
-  $('radio').disabled = !listo || pidiendoRadio || !sala || !sala.sonando || sala.dj || !!sala.preparando;
-  $('selectorServidor').disabled = !conectado; pintarVoces(); marcarBotones();
+  $('parar').disabled = !listo;
+  $('radio').disabled = !listo || pidiendoRadio || !sala || !sala.sonando || !!sala.preparando;
+  $('selectorServidor').disabled = !conectado; marcarBotones();
 }
 function posicionDe(anclaje) {
   if (!anclaje) return 0;
@@ -332,12 +251,10 @@ function sinConexion() {
   if (!ultimoEstado) {
     $('usuario').textContent = 'LavaDJ'; $('cancion').textContent = 'Tu cabina está desconectada';
     $('canal').textContent = 'Esperando conexión con el bot'; $('cola').textContent = 'Sin datos de la cola';
-    $('vozResumen').textContent = 'Sin conexión'; $('vozActual').textContent = 'Sin datos';
-    $('djEstado').textContent = 'Los controles estarán disponibles al conectar.'; $('edad').textContent = 'Sin conexión';
   }
   if (apagando) $('parar').textContent = 'Todo apagado';
   if (armado) { clearTimeout(armado); armado = null; if (!apagando) $('parar').textContent = 'Apagar todo'; }
-  clearTimeout(sondeoVoces); sondeoVoces = null; habilitarControles();
+  habilitarControles();
 }
 function elegirSala(voz) {
   const anterior = sala;
@@ -352,9 +269,9 @@ function elegirSala(voz) {
     $('radioAviso').textContent = ''; avisoLetra('Esperando una canción.');
   } else if (claveSala(anterior) !== claveSala(sala)) $('radioAviso').textContent = '';
   if (entrado && (voz.some(v => String(v.id) === entrado.servidor) || Date.now() > entrado.hasta)) entrado = null;
-  const preparando = !!sala?.preparando, hayTema = !!sala && !sala.dj && !preparando && (sala.sonando || sala.pausado);
-  $('estadoPista').textContent = !sala ? 'En espera' : preparando ? 'Preparando el audio… puede tardar unos segundos' : sala.dj ? 'Habla el DJ' : sala.pausado ? 'En pausa' : sala.sonando ? 'Sonando' : 'En espera';
-  $('cancion').textContent = !sala ? 'El bot está fuera de voz' : (preparando && sala.preparando_titulo) || (sala.dj ? 'El DJ está al aire' : sala.cancion || 'La próxima canción te espera');
+  const preparando = !!sala?.preparando, hayTema = !!sala && !preparando && (sala.sonando || sala.pausado);
+  $('estadoPista').textContent = !sala ? 'En espera' : preparando ? 'Preparando el audio… puede tardar unos segundos' : sala.pausado ? 'En pausa' : sala.sonando ? 'Sonando' : 'En espera';
+  $('cancion').textContent = !sala ? 'El bot está fuera de voz' : (preparando && sala.preparando_titulo) || sala.cancion || 'La próxima canción te espera';
   $('autor').textContent = !sala ? 'Busca un tema y elige el canal al añadirlo.' : hayTema ? [sala.autor, sala.pedido_por ? 'pidió ' + sala.pedido_por : 'de la radio'].filter(Boolean).join(' · ') : '';
   $('canal').textContent = sala ? sala.servidor + ' · ' + (sala.canal || 'Sin canal de voz') : 'Sin canal de voz';
   $('cola').textContent = sala ? (Number(sala.en_cola) || 0) + ' en cola' : 'Sin canciones en cola';
@@ -385,47 +302,10 @@ async function actualizar() {
     if (y.cliente && y.cliente !== y.cliente_configurado) textoYtdlp += ' · cliente ' + y.cliente + ' (cambio temporal)';
     $('ytdlp').textContent = textoYtdlp; $('servidores').textContent = e.servidores || 0; elegirSala(e.voz || []);
     if (apagando) return;
-    cargarVolumen(); if (!sondeoVoces) cargarVoces(); cargarNoticias(); cargarLog(); cargarGuionista();
+    cargarLog();
   } finally { actualizando = false; if (repetirEstado) { repetirEstado = false; setTimeout(actualizar, 200); } }
 }
 $('selectorServidor').onchange = () => { servidorElegido = $('selectorServidor').value; if (ultimoEstado) elegirSala(ultimoEstado.voz || []); };
-async function cargarVolumen() {
-  if (cargandoVolumen || guardandoVolumen) return;
-  cargandoVolumen = true; const version = revisionVolumen;
-  try {
-    const d = await api('dj_volume'); if (version !== revisionVolumen || guardandoVolumen) return;
-    volumenListo = true;
-    if (!moviendo) { $('vol').value = d.volumen; $('volTxt').textContent = d.volumen + '%'; }
-    $('djEstado').textContent = d.disponible ? 'Voz lista para salir al aire' : 'Voz del DJ no disponible'; $('volumenError').textContent = '';
-  } catch (error) { if (version === revisionVolumen) $('volumenError').textContent = error.message; }
-  finally { cargandoVolumen = false; habilitarControles(); }
-}
-$('vol').oninput = () => { moviendo = true; $('volTxt').textContent = $('vol').value + '%'; };
-$('vol').onchange = async () => {
-  if (!operativo()) { moviendo = false; return; }
-  guardandoVolumen = true; revisionVolumen++; habilitarControles(); $('volumenError').textContent = '';
-  try { const d = await api('dj_volume?valor=' + encodeURIComponent($('vol').value), {method:'POST'}); $('vol').value = d.volumen; $('volTxt').textContent = d.volumen + '%'; }
-  catch (error) { $('volumenError').textContent = error.message; }
-  finally { guardandoVolumen = false; moviendo = false; habilitarControles(); }
-};
-function pintarNoticias(h) {
-  const titulares = h.titulares || []; $('edad').textContent = h.edad == null ? 'Sin actualizar' : 'Hace ' + dur(Math.floor(h.edad));
-  $('titulares').innerHTML = titulares.map(t => `<li class="${t.leido ? 'leido' : ''}"><span>${esc(t.texto)}</span><small>${t.leido ? 'Leído' : 'Pendiente'}</small></li>`).join('');
-  $('titularesVacios').hidden = titulares.length > 0;
-}
-async function cargarNoticias() {
-  if (cargandoNoticias || refrescando) return;
-  cargandoNoticias = true; const version = revisionNoticias;
-  try { const h = await api('headlines'); if (version === revisionNoticias) { pintarNoticias(h); $('noticiasError').textContent = ''; } }
-  catch (error) { if (version === revisionNoticias) $('noticiasError').textContent = error.message; }
-  finally { cargandoNoticias = false; }
-}
-$('refrescar').onclick = async () => {
-  if (!operativo() || refrescando) return;
-  refrescando = true; revisionNoticias++; habilitarControles(); $('noticiasError').textContent = '';
-  try { pintarNoticias(await api('refresh_news', {method:'POST'})); } catch (error) { $('noticiasError').textContent = error.message; }
-  finally { refrescando = false; habilitarControles(); }
-};
 async function cargarLog() {
   if (cargandoLog) return;
   cargandoLog = true;
@@ -444,93 +324,13 @@ $('parar').onclick = async () => {
   setTimeout(actualizar, 1500);
 };
 $('radio').onclick = async () => {
-  if (!operativo() || pidiendoRadio || !sala || !sala.sonando || sala.dj || sala.preparando) return;
+  if (!operativo() || pidiendoRadio || !sala || !sala.sonando || sala.preparando) return;
   const solicitada = claveSala(sala), servidor = String(sala.id), t = $('radioAviso');
   pidiendoRadio = true; habilitarControles(); t.className = ''; t.textContent = 'Preparando la radio…'; clearTimeout(avisoRadio);
   try { const r = await api('radio?servidor=' + encodeURIComponent(servidor), {method:'POST'}); if (claveSala(sala) === solicitada && String(sala?.id) === servidor) { t.className = r.ok ? '' : 'err'; t.textContent = r.aviso || r.error || ''; } }
   catch (error) { if (claveSala(sala) === solicitada && String(sala?.id) === servidor) { t.className = 'err'; t.textContent = error.message; } }
   finally { pidiendoRadio = false; habilitarControles(); }
   avisoRadio = setTimeout(() => { t.textContent = ''; }, 8000); actualizar();
-};
-function pintarVoces() {
-  const d = datosVoces; if (!d) return;
-  $('sinPiper').hidden = !!d.piper; if (!filtroPendiente) $('filtro').checked = !!d.filtro_radio;
-  const actual = d.voces.find(v => v.en_uso || v.id === d.en_uso);
-  $('vozActual').textContent = actual?.nombre || actual?.id || 'Sin voz seleccionada'; $('vozResumen').textContent = actual ? 'En uso' : 'Sin seleccionar';
-  $('vozDetalle').textContent = actual ? [actual.pais, actual.calidad ? 'Calidad ' + (CALIDAD[actual.calidad] || actual.calidad) : 'Voz del sistema'].filter(Boolean).join(' · ') : 'Elige una voz del catálogo.';
-  const grupos = Object.create(null); d.voces.forEach(v => (grupos[v.pais || 'De siempre'] = grupos[v.pais || 'De siempre'] || []).push(v));
-  const boton = (a, v, texto, clase = '') => `<button type="button" class="${clase}" data-a="${a}" data-v="${esc(v.id)}"${!operativo() || vozPendiente || filtroPendiente || (a === 'escuchar' && escuchando) ? ' disabled' : ''}>${texto}</button>`;
-  const vista = Object.entries(grupos).map(([pais, lista]) => `<div class="pais">${esc(pais)}</div>` + lista.map(v => {
-    const detalle = v.calidad ? ` <small>${esc(CALIDAD[v.calidad] || v.calidad)} · ${Math.round((Number(v.tamano) || 0) / 1e6)} MB</small>` : '';
-    let acciones = v.instalada ? boton('escuchar', v, escuchando === v.id ? 'Preparando…' : 'Escuchar', 'sec') : '';
-    if (v.descargando) { const progreso = Math.max(0, Math.min(100, Number(v.progreso) || 0)); acciones += `<progress aria-label="Descarga de ${esc(v.nombre || v.id)}" max="100" value="${progreso}"></progress> ${progreso}%`; }
-    else if (!v.instalada) acciones += boton('descargar', v, 'Descargar');
-    else { if (!v.en_uso) acciones += boton('usar', v, 'Usar'); if (!v.en_uso && v.calidad) acciones += boton('borrar', v, 'Borrar', 'bad'); }
-    return `<div class="voz"><span>${esc(v.nombre || 'espeak')}${detalle}${v.en_uso ? ' <span class="uso">En uso</span>' : ''}${v.error ? `<br><span class="err">${esc(v.error)}</span>` : ''}</span><span class="botones">${acciones}</span></div>`;
-  }).join('')).join('');
-  if (vista !== vistaVoces) { vistaVoces = vista; $('voces').innerHTML = vista; }
-}
-function programarVoces() {
-  clearTimeout(sondeoVoces); sondeoVoces = null;
-  if (operativo() && datosVoces?.voces.some(v => v.descargando)) sondeoVoces = setTimeout(() => { sondeoVoces = null; cargarVoces(); }, 1000);
-}
-async function cargarVoces(datos) {
-  if (datos) { datosVoces = datos; pintarVoces(); programarVoces(); habilitarControles(); return; }
-  if (cargandoVoces || vozPendiente || filtroPendiente) return;
-  cargandoVoces = true; const version = revisionVoces;
-  try { const d = await api('voces'); if (version === revisionVoces) { datosVoces = d; pintarVoces(); } }
-  catch (error) { if (version === revisionVoces) $('vocesError').textContent = error.message; }
-  finally { cargandoVoces = false; programarVoces(); habilitarControles(); }
-}
-async function accionDeVoz(accion, id) {
-  if (!operativo() || vozPendiente || filtroPendiente) return;
-  const ruta = {usar:'voz', descargar:'voces/descargar', borrar:'voces/borrar'}[accion]; if (!ruta) return;
-  vozPendiente = true; revisionVoces++; $('vocesError').textContent = ''; habilitarControles();
-  try { await cargarVoces(await api(ruta + '?voz=' + encodeURIComponent(id), {method:'POST'})); }
-  catch (error) { $('vocesError').textContent = error.message; }
-  finally { vozPendiente = false; habilitarControles(); }
-}
-function terminarMuestra(error) {
-  clearTimeout(tiempoMuestra); tiempoMuestra = null; if (error && escuchando) $('vocesError').textContent = error; escuchando = null; pintarVoces();
-}
-$('voces').onclick = e => {
-  const b = e.target.closest('button'); if (!b || b.disabled || !operativo()) return;
-  if (b.dataset.a !== 'escuchar') return accionDeVoz(b.dataset.a, b.dataset.v);
-  if (escuchando || !datosVoces?.voces.some(v => v.id === b.dataset.v && v.instalada)) return;
-  escuchando = b.dataset.v; $('vocesError').textContent = ''; pintarVoces();
-  $('muestra').src = '/api/voces/muestra?voz=' + encodeURIComponent(escuchando) + '&t=' + Date.now();
-  tiempoMuestra = setTimeout(() => terminarMuestra('La muestra tardó demasiado. Inténtalo de nuevo.'), 20000);
-  $('muestra').play().catch(() => terminarMuestra('No pude reproducir la muestra de esa voz.'));
-};
-$('muestra').onplaying = () => terminarMuestra(); $('muestra').onerror = () => terminarMuestra('No pude reproducir la muestra de esa voz.');
-$('filtro').onchange = async () => {
-  if (!operativo() || filtroPendiente || vozPendiente) return;
-  filtroPendiente = true; revisionVoces++; $('vocesError').textContent = ''; habilitarControles();
-  try { await cargarVoces(await api('voz/filtro?activo=' + ($('filtro').checked ? 1 : 0), {method:'POST'})); }
-  catch (error) { $('vocesError').textContent = error.message; }
-  finally { filtroPendiente = false; habilitarControles(); }
-};
-function pintarGuionista() {
-  const d = datosGuionista; if (!d) return;
-  $('guionistaFallo').textContent = d.ultimo_error || '';
-  const vista = GUIONISTAS.map(([id, nombre]) => { const ok = id === 'frases' || d.disponibles?.[id], nota = [d.modelos?.[id], ok ? '' : SIN_GUIONISTA[id]].filter(Boolean).join(' · '); return `<option value="${id}"${ok ? '' : ' disabled'}>${esc(nombre)}${nota ? ' · ' + esc(nota) : ''}</option>`; }).join('');
-  if (vista !== vistaGuionistas) { vistaGuionistas = vista; $('guionistas').innerHTML = vista; }
-  if (!guionistaPendiente) $('guionistas').value = d.activo;
-}
-async function cargarGuionista(datos) {
-  if (datos) { datosGuionista = datos; pintarGuionista(); return; }
-  if (cargandoGuionista || guionistaPendiente) return;
-  cargandoGuionista = true; const version = revisionGuionista;
-  try { const d = await api('guionista'); if (version === revisionGuionista) { datosGuionista = d; pintarGuionista(); } }
-  catch (error) { if (version === revisionGuionista) $('guionistaFallo').textContent = error.message; }
-  finally { cargandoGuionista = false; habilitarControles(); }
-}
-$('guionistas').onchange = async e => {
-  if (!operativo() || guionistaPendiente) return;
-  const elegido = e.target.value; guionistaPendiente = true; revisionGuionista++; $('guionistaError').textContent = ''; habilitarControles();
-  try { await cargarGuionista(await api('guionista?nombre=' + encodeURIComponent(elegido), {method:'POST'})); }
-  catch (error) { $('guionistaError').textContent = error.message; }
-  finally { guionistaPendiente = false; pintarGuionista(); habilitarControles(); }
 };
 const destino = () => sala ? String(sala.id) : entrado?.servidor || null;
 const q = encodeURIComponent;
@@ -577,7 +377,7 @@ function pintarHoras() {
   });
 }
 function marcarBotones() {
-  const listo = operativo() && !ocupado, hay = !!sala && !sala.preparando && (sala.sonando || sala.pausado || sala.dj);
+  const listo = operativo() && !ocupado, hay = !!sala && !sala.preparando && (sala.sonando || sala.pausado);
   $('abrir').disabled = $('fab').disabled = !operativo();
   inhabilitar($('pausa'), !listo || !hay); inhabilitar($('saltar'), !listo || !hay);
   $('listaCola').querySelectorAll('button').forEach(b => {
@@ -644,7 +444,7 @@ async function accionSala(ruta) {
   actualizar();
 }
 $('pausa').onclick = () => { if (!inhabilitado($('pausa')) && sala) accionSala('pausa?activo=' + (sala.pausado ? 0 : 1)); };
-$('saltar').onclick = () => { if (!inhabilitado($('saltar')) && sala) { nota(''); accionSala('saltar?pista=' + q(sala.dj ? '' : sala.pista || '')); } };
+$('saltar').onclick = () => { if (!inhabilitado($('saltar')) && sala) { nota(''); accionSala('saltar?pista=' + q(sala.pista || '')); } };
 $('listaCola').onclick = $('listaRadio').onclick = ev => {
   const b = ev.target.closest('button[data-a]'); if (!b || inhabilitado(b) || !foto) return;
   const k = b.closest('li').dataset.k, a = b.dataset.a, i = foto.cola.findIndex(t => String(t.id) === k);
@@ -663,7 +463,7 @@ function pintarPaleta() {
   const texto = !operativo() ? 'Sin conexión con el bot: no se puede buscar ni añadir.' : sala?.preparando ? 'Preparando el audio… puede tardar unos segundos.' : foto?.armando_radio ? 'La radio se está rearmando con lo que pediste.' : '';
   if ($('avisoPaleta').textContent !== texto) $('avisoPaleta').textContent = texto;
   pintarCanales();
-  const listo = operativo() && !ocupado, suena = sala && !sala.dj && (sala.sonando || sala.pausado);
+  const listo = operativo() && !ocupado, suena = sala && (sala.sonando || sala.pausado);
   filas.querySelectorAll('button').forEach(b => inhabilitar(b, !listo));
   filas.querySelectorAll('[data-i]').forEach(fila => {
     const t = resultados[fila.dataset.i], mismo = x => x.titulo === t.titulo && x.autor === t.autor;
@@ -816,7 +616,6 @@ async function pedirLetra(v) {
 }
 function seguirLetra() {
   if (!sala || (!sala.sonando && !sala.pausado)) { versionLetra++; pedida = null; ancla = null; letra.pista = null; $('letraTit').textContent = ''; $('sincronizacion').textContent = 'Esperando música'; avisoLetra('La letra aparecerá cuando suene una canción.'); return; }
-  if (sala.dj) { ancla = null; $('sincronizacion').textContent = 'Habla el DJ · la letra espera'; return; }
   if (sala.pista === letra.pista && String(sala.id) === letra.servidor) {
     ancla = {pos:sala.posicion_ms, largo:sala.duracion_ms, t:performance.now(), pausado:sala.pausado};
     $('sincronizacion').textContent = sala.pausado ? 'En pausa' : letra.sync ? 'Letra sincronizada' : letra.lineas.length ? 'Letra sin tiempos' : 'Letra no disponible';

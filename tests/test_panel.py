@@ -17,22 +17,10 @@ VERDE, GRIS = discord.ButtonStyle.success, discord.ButtonStyle.secondary
 LOOP, NORMAL = wavelink.QueueMode.loop, wavelink.QueueMode.normal
 
 
-class FakeDJ:
-    def __init__(self):
-        self.disponible, self.forzados = True, []
-
-    def available(self):
-        return self.disponible
-
-    def force(self, guild_id):
-        self.forzados.append(guild_id)
-
-
 class FakeCog:
     def __init__(self):
         self.letra_pedida, self.autoplay_pedido, self.radio_pedida, self.autoplay = [], [], [], False
         self.est = SimpleNamespace(letra=SimpleNamespace(activa=False))
-        self.dj = FakeDJ()
 
     def estacion(self, guild_id):
         return self.est
@@ -171,29 +159,29 @@ def test_nada_de_la_clase_pisa_la_api_de_view():
     assert not pisados, f"pisan la API de View: {pisados}"
 
 
-def test_estan_los_doce_botones_en_tres_filas_y_la_letra_no_se_confunde_con_el_dj(view):
+def test_estan_los_once_botones_en_tres_filas(view):
     assert [(b.emoji.name, b.row) for b in view.children] == [
         ("⏸️", 0), ("⏭️", 0), ("⏹️", 0), ("🔁", 0), ("🔀", 0),
         ("🔉", 1), ("🔊", 1), ("📋", 1),
-        ("🎙️", 2), ("🎤", 2), ("🔮", 2), ("📻", 2),
+        ("🎤", 2), ("🔮", 2), ("📻", 2),
     ]
     por_emoji = {b.emoji.name: b for b in view.children}
-    assert por_emoji["🎤"].label == "Letra" and por_emoji["🎙️"].label is None and por_emoji["📻"].label == "Radio"
+    assert por_emoji["🎤"].label == "Letra" and por_emoji["📻"].label == "Radio"
 
 
 def test_todos_los_botones_tienen_custom_id_fijo_y_unico(view):
     ids = [b.custom_id for b in view.children]
 
-    assert len(ids) == 12 and all(ids) and len(set(ids)) == len(ids) and "lavadj:radio" in ids
+    assert len(ids) == 11 and all(ids) and len(set(ids)) == len(ids) and "lavadj:radio" in ids
     assert [b.custom_id for b in PlayerPanel(FakeCog()).children] == ids    # fijo: no cambia de una vista a otra
     assert ID_COLA in ids
     assert view.is_persistent()
 
 
 async def test_una_sola_vista_atiende_a_cualquier_servidor(view):
-    await _pulsa(view.dj, guild_id=1)
-    await _pulsa(view.dj, guild_id=2)
-    assert view.cog.dj.forzados == [1, 2]
+    await _pulsa(view.autoplay, guild_id=1)
+    await _pulsa(view.autoplay, guild_id=2)
+    assert [pedido[0] for pedido in view.cog.autoplay_pedido] == [1, 2]
 
 
 @pytest.mark.parametrize("pausado, emoji", [(False, "⏸️"), (True, "▶️")])
@@ -333,20 +321,6 @@ async def test_saltar_responde_en_privado_y_no_edita_el_panel(view):
     yo = await _pulsa(view.skip)
     _privado(yo, "Skipped ⏭️")
     assert yo.vc.saltados == 1
-
-
-async def test_el_dj_responde_en_privado_y_habla_en_el_proximo_corte(view):
-    yo = await _pulsa(view.dj)
-    _privado(yo, "🎙️ El DJ habla en el próximo corte.")
-    assert view.cog.dj.forzados == [1]
-
-
-async def test_el_dj_apagado_lo_avisa_en_privado(view):
-    view.cog.dj.disponible = False
-
-    yo = await _pulsa(view.dj)
-
-    assert view.cog.dj.forzados == [] and "apagado" in yo.response.enviados[0][0] and yo.response.editados == []
 
 
 async def test_ver_la_cola_sin_estar_en_el_canal_la_muestra_en_privado_sin_editar_el_panel(view):

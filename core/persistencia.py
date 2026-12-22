@@ -47,16 +47,13 @@ def _datos(pista) -> dict | None:
     return datos
 
 
-def tomar(vc, *, posicion: int, autoplay: bool, es_clip, ahora: float | None = None) -> dict | None:
-    """La foto del player, o None si no hay nada que retomar.
-
-    `es_clip` dice si una pista es un corte del DJ: esos no se guardan, el wav ya no estará.
-    """
+def tomar(vc, *, posicion: int, autoplay: bool, ahora: float | None = None) -> dict | None:
+    """La foto del player, o None si no hay nada que retomar."""
     if vc.channel is None:
         return None
     actual = vc.current
-    datos = _datos(actual) if actual is not None and not es_clip(actual) else None
-    cola = [d for p in vc.queue if not es_clip(p) and (d := _datos(p)) is not None]
+    datos = _datos(actual) if actual is not None else None
+    cola = [d for p in vc.queue if (d := _datos(p)) is not None]
     if datos is None and not cola:
         return None
     return {

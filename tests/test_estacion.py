@@ -60,9 +60,7 @@ class FakeVista:
 
 @pytest.fixture
 def cog():
-    cog = Music(bot=None)
-    cog.dj.enabled = False
-    return cog
+    return Music(bot=None)
 
 
 async def _terminadas(*tareas):
@@ -203,13 +201,12 @@ async def test_teardown_no_toca_a_los_otros_servidores(cog):
     otra.cancelar_tareas()
 
 
-async def test_teardown_le_avisa_a_la_salud_y_al_dj(cog, monkeypatch):
-    soltados, descartados = [], []
+async def test_teardown_le_avisa_a_la_salud(cog, monkeypatch):
+    descartados = []
     vc = FakePlayer()
-    monkeypatch.setattr(cog.dj, "drop", soltados.append)
     monkeypatch.setattr(cog.salud, "sin_siguiente", descartados.append)
     await cog.teardown(vc.guild)
-    assert soltados == [1] and descartados == [1]
+    assert descartados == [1]
 
 
 async def test_el_autoplay_es_una_preferencia_y_sobrevive_al_teardown(cog):

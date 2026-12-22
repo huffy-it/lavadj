@@ -9,8 +9,7 @@ import wavelink
 from aiohttp.test_utils import TestClient, TestServer, unused_port
 
 from cogs.music import Music
-from core import api, cola_web, config, resolver, tts
-from core.dj import DJ
+from core import api, cola_web, config, resolver
 
 SERVIDOR = 111
 AJENO = {"Origin": "http://evil.example.com"}
@@ -33,16 +32,6 @@ def tema(nombre, **extra):
     pista = wavelink.Playable(datos(nombre))
     for k, v in extra.items():
         setattr(pista, k, v)
-    return pista
-
-
-def corte(presenta=None, ruta=None):
-    info = datos("corte", "local")
-    info["info"]["identifier"] = info["info"]["uri"] = str(ruta or tts.CACHE_DIR / "dj_x.wav")
-    pista = wavelink.Playable(info)
-    pista.is_dj_clip = True
-    if presenta is not None:
-        pista.presenta = presenta
     return pista
 
 
@@ -144,7 +133,7 @@ class Banco:
         return self.app["cola_web"].guardar(datos(nombre))
 
     def titulos(self):
-        return ["~" if cola_web.es_corte(p) else p.title for p in self.vc.queue]
+        return [p.title for p in self.vc.queue]
 
     def id_de(self, pista):
         return cola_web.id_de(pista)
@@ -154,7 +143,6 @@ class Banco:
 async def banco(monkeypatch):
     monkeypatch.setattr(config, "SERVIDORES_PERMITIDOS", frozenset())
     cog = Music(bot=None)
-    cog.dj.enabled = False
     guild = servidor()
     puerto = unused_port()
     app = api.crear_app(Bot(cog, [guild]), asyncio.Event(), puerto)
@@ -227,9 +215,9 @@ async def test_parametros_invalidos_son_400(banco, ruta, params):
 
 
 # --- la cola ----------------------------------------------------------------
-async def test_la_foto_oculta_los_cortes_y_da_ids_distintos_y_estables_a_los_duplicados(banco):
+async def test_la_foto_da_ids_distintos_y_estables_a_los_duplicados(banco):
     a, repetida = tema("a"), tema("a")
-    banco.poner(cola=[corte(a), a, repetida], radio=[tema(f"r{i}") for i in range(20)])
+    banco.poner(cola=[a, repetida], radio=[tema(f"r{i}") for i in range(20)])
     foto = await banco.get("/api/cola")
     assert [t["titulo"] for t in foto["cola"]] == ["a", "a"] and len(foto["radio"]) == 12
     assert foto["cola"][0]["id"] != foto["cola"][1]["id"]
@@ -237,7 +225,7 @@ async def test_la_foto_oculta_los_cortes_y_da_ids_distintos_y_estables_a_los_dup
     assert set(foto["cola"][0]) == {"id", "titulo", "autor", "duracion_ms", "vivo", "pedido_por"}
     # Quitar el segundo duplicado no toca el primero.
     await banco.post("/api/cola/quitar", id=foto["cola"][1]["id"])
-    assert banco.vc.queue[1] is a and len(banco.vc.queue) == 2
+    assert banco.vc.queue[0] is a and len(banco.vc.queue) == 1
     await banco.post("/api/cola/quitar", 404, id=foto["cola"][1]["id"])
     await banco.post("/api/cola/mover", 404, id="nada", puesto=1)
     await banco.post("/api/radio/pasar", 404, id="nada")
@@ -282,9 +270,8 @@ async def test_el_mismo_resultado_dos_veces_crea_dos_objetos_con_ids_distintos(b
     assert [t["pedido_por"] for t in dos["cola"]["cola"]] == ["Panel web", "Panel web"]
 
 
-async def test_resultado_vencido_410_y_cola_llena_409_sin_contar_cortes(banco, monkeypatch):
-    a = tema("a")
-    banco.poner(cola=[corte(a), a], sonando=tema("x"))
+async def test_resultado_vencido_410_y_cola_llena_409(banco, monkeypatch):
+    banco.poner(cola=[tema("a")], sonando=tema("x"))
     await banco.post("/api/cola", 410, resultado="no-existe", donde="final")
     clave, ahora = banco.resultado(), [0.0]
     banco.app["cola_web"].reloj = lambda: ahora[0]
@@ -323,89 +310,14 @@ async def test_agregar_con_la_radio_eligiendo_no_arranca_encima(banco):
     assert not vc.tocados and banco.titulos() == ["nueva"]
 
 
-# --- cortes del DJ ----------------------------------------------------------
-async def test_siguiente_va_delante_del_corte_que_espera(banco):
-    a = tema("a")
-    banco.poner(cola=[corte(a), a], sonando=tema("x"))
-    await banco.post("/api/cola", resultado=banco.resultado(), donde="siguiente")
-    assert banco.titulos() == ["nueva", "~", "a"]
-
-
-@pytest.mark.parametrize("donde", [{"donde": "siguiente"}, {"puesto": 1}])
-async def test_con_el_corte_sonando_no_se_separa_de_su_cancion(banco, donde):
-    a = tema("a")
-    banco.poner(cola=[a], sonando=corte(a))
-    respuesta = await banco.post("/api/cola", resultado=banco.resultado(), **donde)
-    assert banco.titulos() == ["a", "nueva"] and respuesta["puesto"] == 2
-
-
-async def test_playnext_tampoco_separa_el_corte_que_suena(banco, monkeypatch):
-    a = tema("a")
-    vc = banco.poner(cola=[a], sonando=corte(a))
-
-    async def conectar(ctx):
-        return vc
-
-    async def encontrar(consulta, **kwargs):
-        return [tema("nueva")]
-
-    async def nada(*args, **kwargs):
-        return None
-
-    class Escribiendo:
-        async def __aenter__(self):
-            return None
-
-        async def __aexit__(self, *args):
-            return False
-
-    monkeypatch.setattr(banco.cog, "_connect_voice", conectar)
-    monkeypatch.setattr(wavelink.Playable, "search", encontrar)
-    ctx = SimpleNamespace(
-        guild=banco.guild, author=SimpleNamespace(display_name="ana"), interaction=None,
-        defer=nada, send=nada, typing=Escribiendo,
-    )
-    await banco.cog.playnext.callback(banco.cog, ctx, query="nueva")
-    assert banco.titulos() == ["a", "nueva"]
-
-
-@pytest.mark.parametrize("donde, queda, sigue_el_wav", [("final", ["nueva"], False), ("siguiente", ["nueva", "~"], True)])
-async def test_el_corte_de_un_tema_de_la_radio_solo_vive_si_queda_justo_antes(banco, tmp_path, monkeypatch, donde, queda, sigue_el_wav):
-    monkeypatch.setattr(tts, "CACHE_DIR", tmp_path)
-    wav = tmp_path / "dj_1.wav"
-    wav.write_bytes(b"RIFF")
-    r = tema("r")
-    banco.poner(cola=[corte(r, wav)], radio=[r], sonando=tema("x"))
-    await banco.post("/api/cola", resultado=banco.resultado(), donde=donde)
-    assert banco.titulos() == queda and wav.exists() is sigue_el_wav
-
-
-@pytest.mark.parametrize("accion", ["quitar", "mover"])
-async def test_quitar_o_mover_una_cancion_borra_su_corte_y_su_wav(banco, tmp_path, monkeypatch, accion):
-    monkeypatch.setattr(tts, "CACHE_DIR", tmp_path)
-    wav = tmp_path / "dj_1.wav"
-    wav.write_bytes(b"RIFF")
-    a, b = tema("a"), tema("b")
-    banco.poner(cola=[corte(a, wav), a, b], sonando=tema("x"))
-    extra = {"puesto": 2} if accion == "mover" else {}
-    await banco.post(f"/api/cola/{accion}", id=banco.id_de(a), **extra)
-    assert banco.titulos() == (["b", "a"] if accion == "mover" else ["b"]) and not wav.exists()
-
-
-async def test_mover_otra_cancion_al_frente_deja_el_corte_pegado_a_la_suya(banco):
+# --- orden ----------------------------------------------------------
+async def test_mover_al_frente_y_mas_alla_del_final(banco):
     a, b, c = tema("a"), tema("b"), tema("c")
-    banco.poner(cola=[corte(a), a, b, c], sonando=tema("x"))
+    banco.poner(cola=[a, b, c], sonando=tema("x"))
     respuesta = await banco.post("/api/cola/mover", id=banco.id_de(c), puesto=1)
-    assert banco.titulos() == ["c", "~", "a", "b"] and respuesta["puesto_anterior"] == 3
+    assert banco.titulos() == ["c", "a", "b"] and respuesta["puesto_anterior"] == 3
     await banco.post("/api/cola/mover", id=banco.id_de(c), puesto=99)
-    assert banco.titulos() == ["~", "a", "b", "c"]
-
-
-async def test_los_avisos_sin_cancion_se_quedan(banco):
-    a = tema("a")
-    banco.poner(cola=[corte(), a], sonando=tema("x"))
-    await banco.post("/api/cola/quitar", id=banco.id_de(a))
-    assert banco.titulos() == ["~"]
+    assert banco.titulos() == ["a", "b", "c"]
 
 
 async def test_pasar_de_la_radio_la_pone_al_frente_sin_rearmar(banco):
@@ -416,9 +328,9 @@ async def test_pasar_de_la_radio_la_pone_al_frente_sin_rearmar(banco):
     assert r.requester == "Panel web" and not r.recommended and respuesta["cola"]["cola"][0]["id"] == respuesta["id"]
 
 
-async def test_rearmar_la_radio_registra_semilla_y_tira_el_corte_de_la_anterior(banco, monkeypatch):
+async def test_rearmar_la_radio_registra_la_semilla_y_no_toca_la_cola(banco, monkeypatch):
     vieja, semilla = tema("vieja"), tema("semilla")
-    vc = banco.poner(cola=[corte(vieja)], radio=[vieja], sonando=semilla)
+    vc = banco.poner(cola=[tema("pedida")], radio=[vieja], sonando=semilla)
     vc.node = None
     banco.cog._autoplay[SERVIDOR] = True
     armando = []
@@ -429,7 +341,7 @@ async def test_rearmar_la_radio_registra_semilla_y_tira_el_corte_de_la_anterior(
 
     monkeypatch.setattr(wavelink.Playable, "search", mix)
     assert await banco.cog.rearmar_radio(vc, semilla) == 1
-    assert armando == [1] and vc.armando_radio == 0 and vc.semilla == "semilla" and not vc.queue
+    assert armando == [1] and vc.armando_radio == 0 and vc.semilla == "semilla" and banco.titulos() == ["pedida"]
 
 
 # --- búsqueda ---------------------------------------------------------------
@@ -519,16 +431,13 @@ async def test_saltar_una_sola_vez_y_solo_lo_que_se_ve(banco):
     await banco.post("/api/saltar", pista=pista)
     await banco.post("/api/saltar", 409, pista=pista)
     assert vc.saltos == 1
-    vc.current = corte()
-    await banco.post("/api/saltar", pista="")
     vc.current = None
     await banco.post("/api/saltar", 409, pista="")
-    assert vc.saltos == 2
+    assert vc.saltos == 1
 
 
-async def test_el_estado_dice_quien_pidio_si_se_prepara_y_no_cuenta_cortes(banco):
-    a = tema("a")
-    vc = banco.poner(cola=[corte(a), a], sonando=tema("x", requester="ana"))
+async def test_el_estado_dice_quien_pidio_y_si_se_prepara(banco):
+    vc = banco.poner(cola=[tema("a")], sonando=tema("x", requester="ana"))
     vc.channel = SimpleNamespace(name="General")
 
     async def sala():
@@ -574,8 +483,7 @@ async def test_resolviendo_se_ve_el_titulo_y_quien_lo_pidio_sigue(monkeypatch):
     player.resolver = SimpleNamespace(resolve=resolve, intro_de=intro_de)
     monkeypatch.setattr(wavelink.Player, "play", play)
     sonando = await player.play(tema("a", requester="ana"))
-    await player.play(corte())
-    assert sonando.requester == "ana" and vistos == ["a", None] and player.preparando_titulo is None
+    assert sonando.requester == "ana" and vistos == ["a"] and player.preparando_titulo is None
 
 
 async def test_el_reintento_conserva_quien_lo_pidio(banco):
@@ -584,21 +492,6 @@ async def test_el_reintento_conserva_quien_lo_pidio(banco):
     del_evento = wavelink.Playable(datos("a"))
     await banco.cog.on_wavelink_track_exception(SimpleNamespace(player=vc, track=del_evento, exception="302"))
     assert vc.queue[0] is del_evento and (del_evento.requester, del_evento.web_id) == ("ana", "abc")
-
-
-async def test_el_dj_no_nombra_al_panel_como_persona(monkeypatch):
-    dj, nombres = DJ(), []
-    dj.enabled = True
-
-    async def texto(titulo, artista, session, pidio):
-        nombres.append(pidio)
-        return "", False, "x"
-
-    monkeypatch.setattr(dj, "should_speak", lambda _: True)
-    monkeypatch.setattr(dj, "build_text", texto)
-    for quien in (config.PEDIDO_DEL_PANEL, "ana"):
-        await dj.prepare(1, tema("a", requester=quien), None)
-    assert nombres == ["", "ana"]
 
 
 # --- canales y entrar -------------------------------------------------------

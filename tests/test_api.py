@@ -10,22 +10,17 @@ from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer, make_mocked_request, unused_port
 
 from cogs.music import Music
-from core import ajustes, api, config, lyrics, resolver, tts, voces
-from core.dj import DJ
-from core.feeds import FeedCache
-from core.guionista import Guionista
+from core import api, lyrics, resolver
 from core.lyrics import Letra
 from core.resolver import Resolver
 from core.salud import Salud
 
 SNOWFLAKE = 1234567890123456789      # no cabe en un número de JavaScript: tiene que viajar como texto
-ALD = "es_MX-ald-medium"
 EVIL_HOST = {"Host": "evil.example.com"}
 EVIL_ORIGIN = {"Origin": "http://evil.example.com"}
 
 class FakeCog:
-    def __init__(self, dj=None, session="sesión", salud=None):
-        self.dj = dj if dj is not None else DJ()
+    def __init__(self, session="sesión", salud=None):
         self._session = session
         self.salud = salud if salud is not None else Salud()
 
@@ -96,23 +91,6 @@ async def _bloqueadas(cliente, gets=(), posts=()):
     for ruta in posts:
         assert (await cliente.post(ruta, headers=EVIL_ORIGIN)).status == 403, ruta
 
-# --- volumen del DJ ---------------------------------------------------------
-
-@pytest.mark.parametrize("metodo, query, status, volumen", [
-    ("GET", "", 200, 70), ("POST", "?valor=45", 200, 45), ("POST", "?valor=900", 200, 200),   # topea en 200
-    ("POST", "?valor=fuerte", 400, 70),      # con basura no se mueve
-])
-async def test_dj_volume(metodo, query, status, volumen):
-    cog = FakeCog()
-    cog.dj.volume = 70
-    respuesta = await llamar("handle_dj_volume", metodo, "/api/dj_volume" + query, FakeBot(cog))
-    assert respuesta.status == status and cog.dj.volume == volumen
-    if status == 200:
-        assert cuerpo(respuesta)["volumen"] == volumen
-
-async def test_dj_volume_sin_cog_es_503():
-    assert (await llamar("handle_dj_volume", "GET", "/api/dj_volume", FakeBot(None))).status == 503
-
 # --- estado de voz ----------------------------------------------------------
 
 async def test_el_estado_de_voz_trae_la_posicion_el_id_y_la_pista():
@@ -121,7 +99,7 @@ async def test_el_estado_de_voz_trae_la_posicion_el_id_y_la_pista():
     assert voz == {
         "id": str(SNOWFLAKE), "servidor": "Servidor", "canal": "General", "sonando": True,
         "cancion": "Never Gonna Give You Up", "en_cola": 2,
-        "posicion_ms": 65_000, "pausado": False, "duracion_ms": 213_000, "pista": "dQw4w9WgXcQ", "dj": False,
+        "posicion_ms": 65_000, "pausado": False, "duracion_ms": 213_000, "pista": "dQw4w9WgXcQ",
         "autor": "Rick Astley - Topic", "pedido_por": None, "preparando": False, "preparando_titulo": None,
         "cola_version": voz["cola_version"],
     }
@@ -135,14 +113,13 @@ RESUELTA = pista(id="https://rr1.googlevideo.com/videoplayback?x=1", extras={
 
 @pytest.mark.parametrize("guild, cog, esperado", [
     (sala(pista(), posicion=30_000, pausado=True), FakeCog(), {"pausado": True, "posicion_ms": 30_000}),
-    (sala(), FakeCog(), {"sonando": False, "cancion": None, "pista": None, "posicion_ms": 0, "duracion_ms": 0, "dj": False}),
+    (sala(), FakeCog(), {"sonando": False, "cancion": None, "pista": None, "posicion_ms": 0, "duracion_ms": 0}),
     (sala(pista(largo=200_000), posicion=999_000), FakeCog(), {"posicion_ms": 200_000}),
     (sala(RESUELTA), FakeCog(), {"pista": "dQw4w9WgXcQ"}),
-    (sala(pista(id="C:/dj_cache/clip.wav", is_dj_clip=True)), FakeCog(), {"dj": True, "pista": None}),
     # wavelink arrastra la posición del tema anterior hasta el primer reporte de Lavalink; el cog la corrige.
     (sala(pista(), posicion=180_000), CogConPosicion(), {"posicion_ms": 4_000}),
     (sala(pista(), posicion=7_000), None, {"posicion_ms": 7_000}),
-], ids=["pausa", "nada sonando", "tope de la duración", "id de YouTube", "corte del DJ", "posición del cog", "sin cog"])
+], ids=["pausa", "nada sonando", "tope de la duración", "id de YouTube", "posición del cog", "sin cog"])
 def test_el_estado_de_voz_segun_el_caso(guild, cog, esperado):
     (voz,) = api._estado_voz(bot_con(guild, cog=cog))
     assert {k: voz[k] for k in esperado} == esperado
@@ -177,7 +154,7 @@ async def test_letra_sincronizada_trae_las_lineas_con_tiempo_y_la_posicion(busqu
     assert datos == {
         "servidor": str(SNOWFLAKE), "cancion": "Never Gonna Give You Up", "pista": "dQw4w9WgXcQ", "motivo": None,
         "sincronizada": True, "lineas": [{"ms": 1000, "texto": "uno"}, {"ms": 5000, "texto": "dos & <b>tres</b>"}],
-        "posicion_ms": posicion, "pausado": pausado, "duracion_ms": 213_000, "dj": False,
+        "posicion_ms": posicion, "pausado": pausado, "duracion_ms": 213_000,
     }
 
 @pytest.mark.parametrize("titulo, canal, artista, cancion", [
@@ -217,11 +194,6 @@ async def test_letra_sin_nada_sonando_sale_vacia_con_motivo(busqueda, salas):
     datos = cuerpo(respuesta)
     assert respuesta.status == 200 and datos["motivo"] == "nada_sonando" and datos["lineas"] == []
     assert datos["cancion"] is None and datos["servidor"] is None and datos["pista"] is None
-    assert busqueda.llamadas == []
-
-async def test_letra_con_el_dj_hablando_no_busca_nada(busqueda):
-    datos = cuerpo(await letra(bot_con(sala(pista(id="C:/dj_cache/clip.wav", is_dj_clip=True)), cog=FakeCog())))
-    assert datos["motivo"] == "dj" and datos["dj"] is True and datos["lineas"] == []
     assert busqueda.llamadas == []
 
 async def test_letra_es_la_del_servidor_pedido_o_la_del_primero_que_suena(busqueda):
@@ -340,46 +312,6 @@ async def test_la_ruta_de_la_radio_existe_y_pasa_por_la_proteccion():
 
     await _con_servidor(prueba)
 
-# --- titulares y refrescar --------------------------------------------------
-
-async def test_headlines_devuelve_la_foto_de_la_cache():
-    cog = FakeCog()
-    cog.dj.feeds = FeedCache(["https://feed/1"])
-    cog.dj.feeds._headlines = ["Alcalde inaugura un puente", "Sube el pan"]
-    cog.dj.feeds._recent.append("Sube el pan")
-    datos = cuerpo(await llamar("handle_headlines", "GET", "/api/headlines", FakeBot(cog)))
-    assert [t["texto"] for t in datos["titulares"]] == ["Alcalde inaugura un puente", "Sube el pan"]
-    assert [t["leido"] for t in datos["titulares"]] == [False, True]
-
-async def test_headlines_sin_feeds_configurados_no_es_un_error():
-    """Sin dj_feeds.json el DJ no tiene caché: el panel lo dice, no revienta."""
-    cog = FakeCog()
-    cog.dj.feeds = None
-    respuesta = await llamar("handle_headlines", "GET", "/api/headlines", FakeBot(cog))
-    assert respuesta.status == 200
-    assert (cuerpo(respuesta)["titulares"], cuerpo(respuesta)["fuentes"]) == ([], 0)
-
-async def test_refresh_baja_de_nuevo_y_devuelve_los_titulares(monkeypatch):
-    cog = FakeCog()
-    cog.dj.feeds = FeedCache(["https://feed/1"])
-    bajadas = []
-
-    async def falso_refresh_all(session):
-        bajadas.append(session)
-        cog.dj.feeds._headlines = ["Titular recién bajado"]
-        return 1
-
-    monkeypatch.setattr(api, "refresh_feeds", falso_refresh_all)
-    datos = cuerpo(await llamar("handle_refresh", "POST", "/api/refresh_news", FakeBot(cog)))
-    assert bajadas == ["sesión"] and datos["cleared"] == 1
-    assert [t["texto"] for t in datos["titulares"]] == ["Titular recién bajado"]
-
-async def test_refresh_sin_sesion_igual_vence(monkeypatch):
-    vencidas = []
-    monkeypatch.setattr(api, "invalidate_feeds", lambda: vencidas.append(True) or 1)
-    respuesta = await llamar("handle_refresh", "POST", "/api/refresh_news", FakeBot(FakeCog(session=None)))
-    assert respuesta.status == 200 and vencidas == [True]
-
 # --- estado -----------------------------------------------------------------
 
 async def estado(bot=None):
@@ -420,253 +352,13 @@ async def test_sin_resolver_ni_cog_el_estado_conserva_su_forma():
     assert set(datos["ytdlp"]) == set(Resolver().estado_ytdlp())
     assert datos["salud"] is None
 
-# --- voces del DJ -----------------------------------------------------------
-
-@pytest.fixture
-def voz_instalada(monkeypatch):
-    """Piper disponible y ALD instalada."""
-    monkeypatch.setattr(voces, "piper_disponible", lambda: True)
-    config.CARPETA_DE_VOCES.mkdir(parents=True)
-    voces.ruta_modelo(ALD).write_bytes(b"onnx")
-    voces.ruta_config(ALD).write_bytes(b"{}")
-
-@pytest.fixture
-def descargas(monkeypatch):
-    """Un gestor de descargas de mentira que solo anota qué se le pidió."""
-    class Falso:
-        def __init__(self):
-            self.pedidas, self.fallo = [], None      # fallo: el mensaje con el que `iniciar` se niega
-
-        def iniciar(self, voz_id):
-            if self.fallo:
-                raise voces.ErrorDeVoz(self.fallo)
-            self.pedidas.append(voz_id)
-
-        def activa(self, voz_id):
-            return voz_id in self.pedidas
-
-        def progreso(self, voz_id):
-            return 40 if voz_id in self.pedidas else None
-
-        def error(self, voz_id):
-            return None
-
-    falso = Falso()
-    monkeypatch.setattr(voces, "descargas", falso)
-    return falso
-
-_HANDLERS = {
-    "/api/voz": "handle_voz", "/api/voz/filtro": "handle_voz_filtro",
-    "/api/voces/descargar": "handle_voces_descargar", "/api/voces/borrar": "handle_voces_borrar",
-}
-
-async def post(ruta):
-    return await llamar(_HANDLERS[ruta.split("?")[0]], "POST", ruta)
-
-async def test_get_voces_trae_el_catalogo_la_voz_en_uso_y_el_filtro(voz_instalada, monkeypatch):
-    datos = cuerpo(await llamar("handle_voces", "GET", "/api/voces"))
-    assert [v["id"] for v in datos["voces"]] == list(voces.CATALOGO)
-    assert datos["en_uso"] == "espeak" and datos["filtro_radio"] is True and datos["piper"] is True
-    ald = next(v for v in datos["voces"] if v["id"] == ALD)
-    assert ald["instalada"] and not ald["descargando"] and ald["pais"] == "México"
-    monkeypatch.setattr(voces, "piper_disponible", lambda: False)
-    assert cuerpo(await llamar("handle_voces", "GET", "/api/voces"))["piper"] is False
-
-async def test_elegir_una_voz_sin_instalar_es_409_y_no_cambia_nada():
-    respuesta = await post(f"/api/voz?voz={ALD}")
-    assert respuesta.status == 409 and "instalada" in cuerpo(respuesta)["error"]
-    assert ajustes.obtener("voz") == "espeak"
-
-async def test_elegir_una_voz_instalada(voz_instalada):
-    respuesta = await post(f"/api/voz?voz={ALD}")
-    assert respuesta.status == 200 and cuerpo(respuesta)["en_uso"] == ALD
-    assert ajustes.obtener("voz") == ALD
-
-@pytest.mark.parametrize("ruta", [
-    "/api/voz?voz=es_XX-nada-low", "/api/voz", "/api/voz?voz=../../etc",
-    "/api/voces/descargar?voz=http://evil.example/x", "/api/voces/borrar?voz=es_XX-nada-low",
-])
-async def test_una_voz_que_no_esta_en_el_catalogo_es_404(ruta, descargas):
-    assert (await post(ruta)).status == 404
-    assert descargas.pedidas == []
-
-async def test_descargar_arranca_la_descarga_y_devuelve_el_estado(descargas):
-    respuesta = await post(f"/api/voces/descargar?voz={ALD}")
-    assert respuesta.status == 200 and descargas.pedidas == [ALD]
-    ald = next(v for v in cuerpo(respuesta)["voces"] if v["id"] == ALD)
-    assert ald["descargando"] and ald["progreso"] == 40
-
-async def test_descargar_lo_que_no_se_puede_es_409(descargas):
-    descargas.fallo = "ya se está descargando"
-    respuesta = await post(f"/api/voces/descargar?voz={ALD}")
-    assert respuesta.status == 409 and cuerpo(respuesta)["error"] == "ya se está descargando"
-
-async def test_borrar_una_voz_instalada_pero_no_la_en_uso_ni_la_de_siempre(voz_instalada):
-    ajustes.guardar(voz=ALD)
-    assert (await post(f"/api/voces/borrar?voz={ALD}")).status == 409
-    assert (await post("/api/voces/borrar?voz=espeak")).status == 409
-    assert voces.instalada(ALD)
-    ajustes.guardar(voz="espeak")
-    assert (await post(f"/api/voces/borrar?voz={ALD}")).status == 200
-    assert not voces.instalada(ALD)
-
-async def test_el_filtro_de_radio_se_apaga_y_se_enciende():
-    apagado = await post("/api/voz/filtro?activo=0")
-    assert cuerpo(apagado)["filtro_radio"] is False and ajustes.obtener("filtro_radio") is False
-    assert cuerpo(await post("/api/voz/filtro?activo=1"))["filtro_radio"] is True
-
-@pytest.mark.parametrize("ruta", ["/api/voz/filtro", "/api/voz/filtro?activo=quizá", "/api/voz/filtro?activo=2"])
-async def test_el_filtro_con_basura_es_400(ruta):
-    assert (await post(ruta)).status == 400
-    assert ajustes.obtener("filtro_radio") is True
-
-@pytest.fixture
-def sintesis(monkeypatch, tmp_path):
-    """tts.synthesize de mentira: deja un wav y anota con qué voz se lo pidieron."""
-    pedidos = []
-
-    async def falsa(texto, voice=tts.VOICE, volume=100, voz=None):
-        pedidos.append((texto, voz))
-        if voz == "falla":
-            return None
-        ruta = tmp_path / "dj_muestra.wav"
-        ruta.write_bytes(b"RIFF....WAVE")
-        return ruta
-
-    monkeypatch.setattr(tts, "synthesize", falsa)
-    return pedidos
-
-async def muestra(voz):
-    return await llamar("handle_voces_muestra", "GET", f"/api/voces/muestra?voz={voz}")
-
-async def test_la_muestra_devuelve_un_wav_y_borra_el_archivo(voz_instalada, sintesis, tmp_path):
-    respuesta = await muestra(ALD)
-    assert respuesta.status == 200 and respuesta.content_type == "audio/wav" and respuesta.body == b"RIFF....WAVE"
-    assert sintesis == [(api.MUESTRA, ALD)]
-    assert not (tmp_path / "dj_muestra.wav").exists()
-
-async def test_la_muestra_de_espeak_no_pide_instalar_nada(sintesis):
-    assert (await muestra("espeak")).status == 200
-    assert sintesis == [(api.MUESTRA, "espeak")]
-
-@pytest.mark.parametrize("voz, status", [(ALD, 409), ("es_XX-nada-low", 404)], ids=["sin instalar", "desconocida"])
-async def test_la_muestra_de_una_voz_sin_instalar_o_desconocida_no_sintetiza(sintesis, voz, status):
-    assert (await muestra(voz)).status == status
-    assert sintesis == []
-
-async def test_si_no_se_puede_sintetizar_la_muestra_es_503(monkeypatch, sintesis):
-    monkeypatch.setitem(voces.CATALOGO, "falla", voces.Voz("falla"))
-    assert (await muestra("falla")).status == 503
-
-# --- guionista del DJ -------------------------------------------------------
-
-@pytest.fixture
-def guionista(monkeypatch):
-    """Un Guionista de verdad (sin elección en ajustes) cuyo `disponibles` no sale a la red: se mueve con `.estan`."""
-    monkeypatch.setattr(config, "DJ_GUIONISTA", "frases")
-    monkeypatch.setattr(config, "DJ_GUIONISTA_MODELO", "claude-opus-5-5")
-    monkeypatch.setattr(config, "OLLAMA_MODELO", "llama3.2:3b")
-    g = Guionista()
-    g.estan, g.sesiones = {"frases": True, "claude": True, "ollama": True}, []
-
-    async def disponibles(session=None):
-        g.sesiones.append(session)
-        return dict(g.estan)
-
-    monkeypatch.setattr(g, "disponibles", disponibles)
-    return g
-
-async def con_guionista(metodo, ruta, guionista, bot=None):
-    bot = bot or FakeBot(FakeCog(dj=DJ(guionista=guionista), session="la sesión"))
-    return await llamar("handle_guionista", metodo, ruta, bot)
-
-async def test_get_guionista_trae_el_activo_los_disponibles_el_error_y_los_modelos(guionista):
-    datos = cuerpo(await con_guionista("GET", "/api/guionista", guionista))
-    assert datos["activo"] == "frases" and datos["ultimo_error"] is None
-    assert ajustes.obtener("guionista") is None
-    guionista.elegir("claude")
-    guionista.ultimo_error = "claude: la API respondió 500"
-    guionista.estan["ollama"] = False
-    respuesta = await con_guionista("GET", "/api/guionista", guionista)
-    assert respuesta.status == 200
-    assert cuerpo(respuesta) == {
-        "activo": "claude",
-        "disponibles": {"frases": True, "claude": True, "ollama": False},
-        "ultimo_error": "claude: la API respondió 500",
-        "modelos": {"claude": "claude-opus-5-5", "ollama": "llama3.2:3b"},
-    }
-    assert guionista.sesiones == ["la sesión", "la sesión"]
-
-@pytest.mark.parametrize("nombre", ["claude", "ollama"])
-async def test_post_guionista_cambia_en_caliente_guarda_la_eleccion_y_es_la_de_la_proxima_vez(guionista, nombre):
-    respuesta = await con_guionista("POST", f"/api/guionista?nombre={nombre}", guionista)
-    assert respuesta.status == 200 and cuerpo(respuesta)["activo"] == nombre
-    assert guionista.activo == nombre and ajustes.obtener("guionista") == nombre
-    assert Guionista().activo == nombre
-
-@pytest.mark.parametrize("ruta", [
-    "/api/guionista?nombre=gpt", "/api/guionista", "/api/guionista?nombre=", "/api/guionista?nombre=Claude",
-    "/api/guionista?nombre=../../etc",
-])
-async def test_post_guionista_con_un_nombre_que_no_existe_es_400(guionista, ruta):
-    guionista.elegir("ollama")
-    respuesta = await con_guionista("POST", ruta, guionista)
-    assert respuesta.status == 400 and "desconocido" in cuerpo(respuesta)["error"]
-    assert guionista.activo == "ollama" and ajustes.obtener("guionista") is None
-
-@pytest.mark.parametrize("nombre", ["claude", "ollama"])
-async def test_post_de_un_motor_que_no_esta_disponible_es_409_y_no_cambia_nada(guionista, nombre):
-    guionista.estan[nombre] = False
-    respuesta = await con_guionista("POST", f"/api/guionista?nombre={nombre}", guionista)
-    assert respuesta.status == 409 and nombre in cuerpo(respuesta)["error"]
-    assert guionista.activo == "frases" and ajustes.obtener("guionista") is None
-
-async def test_las_frases_siempre_se_pueden_elegir_aunque_nada_este_disponible(guionista):
-    guionista.elegir("claude")
-    guionista.estan = {"frases": False, "claude": False, "ollama": False}
-    respuesta = await con_guionista("POST", "/api/guionista?nombre=frases", guionista)
-    assert respuesta.status == 200 and cuerpo(respuesta)["activo"] == "frases"
-    assert guionista.activo == "frases" and ajustes.obtener("guionista") == "frases"
-
-async def test_si_no_se_puede_guardar_la_eleccion_es_500_y_no_cambia_nada(guionista, monkeypatch):
-    def falla(**_):
-        raise OSError("disco lleno")
-
-    monkeypatch.setattr(ajustes, "guardar", falla)
-    respuesta = await con_guionista("POST", "/api/guionista?nombre=claude", guionista)
-    assert respuesta.status == 500 and "disco lleno" in cuerpo(respuesta)["error"]
-    assert guionista.activo == "frases"
-
-@pytest.mark.parametrize("metodo, ruta", [("GET", "/api/guionista"), ("POST", "/api/guionista?nombre=claude")])
-async def test_guionista_sin_cog_es_503(guionista, metodo, ruta):
-    respuesta = await con_guionista(metodo, ruta, guionista, bot=FakeBot(None))
-    assert respuesta.status == 503 and ajustes.obtener("guionista") is None
-
-async def test_las_rutas_del_guionista_existen_y_pasan_por_la_proteccion(guionista, monkeypatch):
-    async def disponibles(self, session=None):
-        return dict(guionista.estan)
-
-    monkeypatch.setattr(Guionista, "disponibles", disponibles)
-
-    async def prueba(cliente, puerto, app):
-        r = await cliente.get("/api/guionista")
-        assert r.status == 200 and (await r.json())["activo"] == "frases"
-        await _bloqueadas(cliente, gets=["/api/guionista"], posts=["/api/guionista?nombre=claude"])
-        assert ajustes.obtener("guionista") is None
-        r = await cliente.post("/api/guionista?nombre=claude", headers={"Origin": f"http://127.0.0.1:{puerto}"})
-        assert r.status == 200 and ajustes.obtener("guionista") == "claude"
-
-    await _con_servidor(prueba)
-
 # --- panel web y log --------------------------------------------------------
 
 async def test_la_pagina_del_panel_se_sirve_con_sus_secciones():
     respuesta = await llamar("handle_pagina", "GET", "/")
     assert respuesta.content_type == "text/html" and "LavaDJ" in respuesta.text
     for pieza in (
-        "esc(", "api('voces')", "voces/descargar", "voces/borrar", "voz/filtro", "voces/muestra",
-        "api('guionista", "Guionista del DJ", "Frases fijas", "Claude (API, cobra por uso)", "Ollama (local)",
-        "api('letra?servidor=", "<h2>Letra</h2>", "requestAnimationFrame", "performance.now()", "localStorage", "esc(l.texto)",
+        "esc(", "api('letra?servidor=", "<h2>Letra</h2>", "requestAnimationFrame", "performance.now()", "localStorage", "esc(l.texto)",
     ):
         assert pieza in respuesta.text, pieza
 
@@ -682,7 +374,7 @@ async def test_el_log_devuelve_las_ultimas_lineas_y_sin_archivo_viene_vacio(tmp_
 async def test_host_ajeno_da_403():
     async def prueba(cliente, puerto, app):
         for host in ("evil.example.com", f"evil.example.com:{puerto}", "127.0.0.1", f"127.0.0.1:{puerto + 1}"):
-            r = await cliente.get("/api/dj_volume", headers={"Host": host})
+            r = await cliente.get("/api/log", headers={"Host": host})
             assert r.status == 403, host
 
     await _con_servidor(prueba)
@@ -690,7 +382,7 @@ async def test_host_ajeno_da_403():
 async def test_get_con_host_bueno_funciona():
     async def prueba(cliente, puerto, app):
         for host in (f"127.0.0.1:{puerto}", f"localhost:{puerto}", f"[::1]:{puerto}"):
-            r = await cliente.get("/api/dj_volume", headers={"Host": host})
+            r = await cliente.get("/api/log", headers={"Host": host})
             assert r.status == 200, host
 
     await _con_servidor(prueba)
@@ -735,21 +427,5 @@ async def test_stop_con_todo_no_hace_nada_si_el_origen_es_ajeno():
         assert r.status == 403 and not app["apagar"].is_set() and app["bot"].apagar_todo is False
         r = await cliente.post("/api/stop?todo=1")
         assert r.status == 200 and app["apagar"].is_set() and app["bot"].apagar_todo is True
-
-    await _con_servidor(prueba)
-
-async def test_las_rutas_de_voces_existen_y_pasan_por_la_proteccion(sintesis):
-    async def prueba(cliente, puerto, app):
-        r = await cliente.get("/api/voces")
-        assert r.status == 200 and "voces" in await r.json()
-        r = await cliente.get("/api/voces/muestra?voz=espeak")
-        assert r.status == 200 and r.content_type == "audio/wav"
-        await _bloqueadas(
-            cliente, gets=["/api/voces", "/api/voces/muestra?voz=espeak"],
-            posts=["/api/voz?voz=espeak", "/api/voz/filtro?activo=0", f"/api/voces/descargar?voz={ALD}", f"/api/voces/borrar?voz={ALD}"],
-        )
-        assert ajustes.obtener("filtro_radio") is True
-        r = await cliente.post("/api/voz/filtro?activo=0", headers={"Origin": f"http://127.0.0.1:{puerto}"})
-        assert r.status == 200 and ajustes.obtener("filtro_radio") is False
 
     await _con_servidor(prueba)

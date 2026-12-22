@@ -4,7 +4,6 @@ import asyncio
 import contextlib
 import re
 import time
-from pathlib import Path
 from types import SimpleNamespace
 
 import discord
@@ -15,9 +14,7 @@ from discord.ext import commands
 from cogs import music as music_mod
 from cogs.music import Music
 from core import api, config, persistencia  # noqa: F401 - api: lo importaba la suite original
-from core.dj import Clip
-from core.letra_en_vivo import HABLA_EL_DJ, SIN_TIEMPOS, armar_texto
-from core.locutor import Locutor
+from core.letra_en_vivo import SIN_TIEMPOS, armar_texto
 from core.lyrics import Letra
 from core.panel import PlayerPanel
 from core.reintentos import CAIDAS_SEGUIDAS_MAX, REINTENTOS_POR_PISTA
@@ -185,9 +182,7 @@ class ResolverQueAnota:
 
 @pytest.fixture
 def cog():
-    cog = Music(bot=None)
-    cog.dj.enabled = False
-    return cog
+    return Music(bot=None)
 
 @pytest.fixture
 def sin_espera(monkeypatch):
@@ -217,10 +212,6 @@ def sin_panel(monkeypatch):
     monkeypatch.setattr(Music, "_post_panel", _panel)
     monkeypatch.setattr(Music, "_schedule_idle_disconnect", _sin_desconexion)
     return publicados
-
-@pytest.fixture
-def lifecycle(monkeypatch):
-    monkeypatch.setattr(music_mod.DJ, "load_feed_urls", staticmethod(lambda: []))
 
 def _busca(monkeypatch, resultado=None, sin=()):
     """Cambia `Playable.search` y devuelve la lista donde anota cada consulta; sin `resultado` encuentra todo menos `sin`."""
@@ -256,13 +247,6 @@ def _fin(cog, vc, pista, reason="finished"):
 def _inicio(cog, vc, pista):
     return cog.on_wavelink_track_start(Payload(vc, pista))
 
-def _clip_del_dj(uri=None):
-    clip = FakeTrack("corte del DJ")
-    clip.is_dj_clip = True
-    if uri:
-        clip.uri = uri
-    return clip
-
 def _pista_resuelta(titulo, identifier, id_youtube="abc"):
     pista = FakeTrack(titulo)
     pista.identifier = identifier
@@ -274,17 +258,6 @@ def _tema(id_="abc", largo=200_000):
     tema.length, tema.source = largo, "youtube"
     tema.uri = f"https://www.youtube.com/watch?v={id_}"
     return tema
-
-@pytest.fixture
-def wavs(tmp_path, monkeypatch):
-    monkeypatch.setattr(music_mod.tts, "CACHE_DIR", tmp_path)
-    pistas = []
-    for ruta in (tmp_path / "dj_abc.wav", tmp_path.parent / "cancion.wav"):
-        ruta.write_bytes(b"RIFF")
-        pista = FakeTrack(ruta.stem)
-        pista.uri = str(ruta)
-        pistas.append(pista)
-    return pistas
 
 async def test_playnext_mete_el_tema_al_frente(cog, monkeypatch):
     vc = FakePlayer(playing=True, temas=[FakeTrack("vieja 1"), FakeTrack("vieja 2")])
@@ -354,15 +327,6 @@ async def test_los_controles_son_de_quien_esta_escuchando(vc, canal, falla):
     else:
         assert await predicado(ctx)
 
-@pytest.mark.parametrize("args, volumen, aviso", [
-    (("vol", "40"), 40, "40"), (("volumen", "50"), 50, "50"),
-    (("vol",), 120, "120"), (("vol", "fuerte"), 120, "0 y 200"),
-], ids=["mueve", "alias-volumen", "sin-numero", "basura"])
-async def test_dj_vol(cog, args, volumen, aviso):
-    cog.dj.volume = 120
-    ctx = FakeCtx()
-    await cog.dj_cmd(cog, ctx, *args)
-    assert cog.dj.volume == volumen and aviso in ctx.ultimo
 # --- la radio: el autoplay que sigue a lo último que se pidió ------------------------------------
 
 def _playlist(*ids):
@@ -432,12 +396,11 @@ async def test_si_lavalink_tarda_mas_del_plazo_el_mix_se_da_por_fallido(cog, mon
     vc = FakePlayer(auto=[_tema("vieja")])
     assert await asyncio.wait_for(cog.rearmar_radio(vc, _tema("semilla")), 1) == 0 and not vc.auto_queue
 
-@pytest.mark.parametrize("pista", [FakeTrack("de otra fuente"), _clip_del_dj()], ids=["sin-id-de-youtube", "clip-del-dj"])
-async def test_sin_un_id_de_youtube_de_donde_partir_no_busca_y_deja_la_auto_queue_vacia(cog, monkeypatch, pista):
+async def test_sin_un_id_de_youtube_de_donde_partir_no_busca_y_deja_la_auto_queue_vacia(cog, monkeypatch):
     cog._autoplay[1] = True
     consultas = _busca(monkeypatch, _playlist("a"))
     vc = FakePlayer(auto=[_tema("vieja")])
-    assert await cog.rearmar_radio(vc, pista) == 0 and consultas == [] and not vc.auto_queue
+    assert await cog.rearmar_radio(vc, FakeTrack("de otra fuente")) == 0 and consultas == [] and not vc.auto_queue
 
 async def test_rearmar_radio_espera_a_que_wavelink_termine_su_recomendacion(cog, monkeypatch):
     cog._autoplay[1] = True
@@ -533,12 +496,6 @@ async def test_con_el_autoplay_apagado_pedir_un_tema_no_busca_ningun_mix(cog, mo
     await _tareas(cog)
     assert consultas == ["pedido"] and not vc.auto_queue
 
-async def test_los_clips_del_dj_y_lo_que_no_es_de_youtube_no_rearman_nada(cog, radios):
-    cog._autoplay[1] = True
-    for pista in (_clip_del_dj(), FakeTrack("de otra fuente")):
-        await cog._radio_tras_pedir(FakePlayer(), pista)
-    assert radios == []
-
 async def test_el_rearmado_no_demora_la_respuesta_del_comando(cog, monkeypatch):
     cog._autoplay[1] = True
     soltar = asyncio.Event()
@@ -594,7 +551,7 @@ async def test_poner_radio_avisa_si_no_pudo_y_deja_que_wavelink_recomiende_de_nu
     assert aviso.startswith("📻 No pude armar una radio a partir de **sonando**") and not vc.auto_queue
 
 @pytest.mark.parametrize("falta, aviso", [
-    ("voz", "No hay nada reproduciendo."), ("tema", "No hay nada reproduciendo."), ("dj", "habla el DJ"),
+    ("voz", "No hay nada reproduciendo."), ("tema", "No hay nada reproduciendo."),
 ])
 async def test_poner_radio_sin_un_tema_que_suene_avisa_y_no_cambia_nada(cog, monkeypatch, falta, aviso):
     cog._autoplay[1] = False
@@ -602,10 +559,8 @@ async def test_poner_radio_sin_un_tema_que_suene_avisa_y_no_cambia_nada(cog, mon
     consultas = _busca(monkeypatch, _playlist("a"))
     if falta == "voz":
         vc.guild.voice_client = None
-    elif falta == "tema":
-        vc.current = None
     else:
-        vc.current = _clip_del_dj(f"{music_mod.tts.CACHE_DIR}/dj_abc.wav")
+        vc.current = None
     assert aviso in await cog.poner_radio(vc.guild)
     assert consultas == [] and _ids(vc.auto_queue) == ["vieja"] and not cog.autoplay_activo(1)
 
@@ -638,11 +593,6 @@ async def test_despues_de_agotar_los_reintentos_la_saltea_y_avisa(cog, sin_esper
     vc.queue.clear()
     await _falla(cog, vc, pista(9))
     assert list(vc.queue) == [] and "la maldita" in vc.text_channel.enviados[-1]
-
-async def test_el_clip_del_dj_no_se_reintenta(cog, sin_espera):
-    vc = _con_canal()
-    await _falla(cog, vc, _clip_del_dj(f"{music_mod.tts.CACHE_DIR}/dj_abc.wav"))
-    assert list(vc.queue) == []
 
 async def test_si_la_pista_termina_bien_recupera_todos_sus_intentos(cog, sin_espera, sin_panel):
     vc = _con_canal()
@@ -679,44 +629,6 @@ async def test_el_cog_le_cuenta_a_la_salud_como_viene_la_cosa(cog, sin_espera, s
     await _inicio(cog, vc, FakeTrack("la que zafó"))
     assert cog.salud.estado(al_aire=True, hay_cola=True)["estado"] == "bien"
 
-async def test_cuando_se_rinde_con_un_tema_el_dj_lo_dice(cog, sin_espera, monkeypatch):
-    dicho = []
-    async def falso_aviso(texto):
-        dicho.append(texto)
-
-    monkeypatch.setattr(cog.dj, "aviso", falso_aviso)
-    vc = _con_canal()
-    for _ in range(REINTENTOS_POR_PISTA + 1):
-        await _falla(cog, vc, FakeTrack("la maldita"))
-    assert dicho and "la maldita" in dicho[0]
-
-async def test_el_aviso_hablado_va_al_frente_de_la_cola(cog, sin_espera, monkeypatch):
-    locucion = FakeTrack("clip del aviso")
-    async def falso_aviso(texto):
-        return Clip(path="/tmp/aviso.wav", text=texto, for_source=None, kind="aviso")
-    async def falso_track(self, clip):
-        return locucion
-
-    monkeypatch.setattr(cog.dj, "aviso", falso_aviso)
-    monkeypatch.setattr(Locutor, "_clip_a_track", falso_track)
-    vc = _con_canal()
-    vc.queue.append(FakeTrack("la que sigue"))
-    for _ in range(REINTENTOS_POR_PISTA + 1):
-        await _falla(cog, vc, FakeTrack("la maldita"))
-    assert vc.queue[0] is locucion
-
-async def test_no_dice_nada_si_no_esta_en_un_canal(cog, sin_espera, monkeypatch):
-    dicho = []
-    async def falso_aviso(texto):
-        dicho.append(texto)
-
-    monkeypatch.setattr(cog.dj, "aviso", falso_aviso)
-    vc = _con_canal()
-    vc.connected = False
-    for _ in range(REINTENTOS_POR_PISTA + 1):
-        await _falla(cog, vc, FakeTrack("la maldita"))
-    assert dicho == []
-
 async def test_la_pista_vuelve_a_la_cola_antes_de_ponerse_a_esperar(cog, monkeypatch):
     """Regresión: wavelink mira la cola apenas muere el tema; reencolar tras un await dejaba el player estacionado."""
     vc = _con_canal()
@@ -728,11 +640,6 @@ async def test_la_pista_vuelve_a_la_cola_antes_de_ponerse_a_esperar(cog, monkeyp
     await _falla(cog, vc, FakeTrack("la que falló"))
     assert list(vc.queue), "no la reencoló"
     assert all(cola_al_dormir), "se puso a esperar con la cola todavía vacía"
-
-async def test_al_terminar_solo_se_borra_el_wav_del_dj(cog, wavs):
-    for pista in wavs:
-        await _fin(cog, _con_canal(), pista)
-    assert not Path(wavs[0].uri).exists() and Path(wavs[1].uri).exists()
 
 async def test_un_tema_que_falla_antes_del_primer_reporte_igual_se_reintenta(cog, sin_espera):
     """Regresión: wavelink deja `_last_update` en None hasta el primer playerUpdate y la cuenta de reanudar reventaba."""
@@ -832,10 +739,6 @@ async def test_un_player_roto_no_frena_a_los_demas(cog):
     await cog.recuperar_players([roto, bueno])
     assert len(bueno.llamadas) == 1
 
-async def test_al_cortar_se_borran_los_cortes_del_dj_que_esperaban_en_la_cola(cog, wavs):
-    vc = PlayerDeSesionVieja(temas=wavs)
-    await cog.teardown(vc.guild)
-    assert not Path(wavs[0].uri).exists() and Path(wavs[1].uri).exists()
 # --- el hueco entre pistas ---------------------------------------------------------------
 
 @pytest.fixture
@@ -850,21 +753,19 @@ def reloj(cog):
 def _hueco_medido(cog):
     return cog.salud.estado(al_aire=True, hay_cola=True)["hueco"]
 
-@pytest.mark.parametrize("razon, clip, segundos, en_log", [
-    ("finished", False, 3.0, "la que sigue"), ("finished", True, 0.4, "corte del DJ"), ("replaced", False, 5.0, None),
-], ids=["cancion", "corte-del-dj", "skip"])
-async def test_el_hueco_entre_pistas_queda_registrado(cog, reloj, sin_panel, caplog, razon, clip, segundos, en_log):
+@pytest.mark.parametrize("razon, segundos, en_log", [
+    ("finished", 3.0, "la que sigue"), ("replaced", 5.0, None),
+], ids=["cancion", "skip"])
+async def test_el_hueco_entre_pistas_queda_registrado(cog, reloj, sin_panel, caplog, razon, segundos, en_log):
     vc = _con_canal()
     vc.queue.append(FakeTrack("la que sigue"))
     reloj(100)
     with caplog.at_level("INFO", logger="music"):
         await _fin(cog, vc, FakeTrack("la que terminó"), razon)
         reloj(segundos)
-        await _inicio(cog, vc, _clip_del_dj() if clip else FakeTrack("la que sigue"))
+        await _inicio(cog, vc, FakeTrack("la que sigue"))
     assert _hueco_medido(cog)["ultimo"] == segundos
     assert f"{segundos} s" in caplog.text and (en_log is None or en_log in caplog.text)
-    if clip:    # el hueco del clip no cuenta como que sonó música
-        assert cog.salud.sin_sonar == pytest.approx(100 + segundos)
 
 async def test_si_la_cola_queda_vacia_lo_que_arranque_despues_no_es_un_hueco(cog, reloj, sin_panel):
     vc = _con_canal()
@@ -898,7 +799,6 @@ async def test_al_conectar_el_player_comparte_el_resolver_del_cog(cog):
 async def test_el_cog_saltea_el_video_que_marco_el_resolver_compartido(sin_espera, monkeypatch):
     compartido = Resolver()
     cog = Music(bot=SimpleNamespace(resolver=compartido))
-    cog.dj.enabled = False
 
     class ProcesoQueFalla:
         returncode = 1
@@ -928,22 +828,10 @@ async def _arranca_y_precarga(cog, vc, pista):
     if tarea := cog.estacion(vc.guild.id).precarga:
         await asyncio.wait_for(tarea, timeout=5)
 
-async def test_al_arrancar_un_corte_del_dj_se_precarga_la_que_viene_despues(cog, sin_panel):
+async def test_si_no_viene_nada_no_se_precarga(cog, sin_panel):
     vc = _con_canal()
     vc.resolver = ResolverQueAnota()
-    despues = FakeTrack("la que viene después del corte")
-    vc.queue.append(despues)
-    await _inicio(cog, vc, _clip_del_dj())
-    assert vc.resolver.precargadas == [despues] and cog.estacion(1).precarga is None
-
-@pytest.mark.parametrize("con_clip", [False, True], ids=["cola-vacia", "sigue-un-corte"])
-async def test_si_no_viene_nada_o_viene_un_corte_no_se_precarga(cog, sin_panel, con_clip):
-    vc = _con_canal()
-    vc.resolver = ResolverQueAnota()
-    if con_clip:
-        vc.queue.append(_clip_del_dj())
     await _arranca_y_precarga(cog, vc, _cancion_corta())
-    await _inicio(cog, vc, _clip_del_dj())
     assert vc.resolver.precargadas == []
 
 async def test_sin_resolver_en_el_player_se_usa_el_del_cog(cog, sin_panel):
@@ -1043,23 +931,6 @@ async def test_con_el_lock_del_servidor_tomado_no_es_un_atasco(cog):
     await cog._vigilar_una_vez([vc])
     assert len(vc.tocando) == 1
 
-async def test_no_pisa_un_arranque_que_esta_sintetizando_la_voz_del_dj(cog, monkeypatch):
-    primero, segundo = FakeTrack("primero"), FakeTrack("segundo")
-    vc = FakePlayer(temas=[primero, segundo])
-    sintetizando, suelta = asyncio.Event(), asyncio.Event()
-    async def _dj_que_tarda(self, vc, para, session):
-        sintetizando.set()
-        await suelta.wait()
-
-    monkeypatch.setattr(cog.dj, "available", lambda: True)
-    monkeypatch.setattr(Locutor, "encolar", _dj_que_tarda)
-    arranque = asyncio.create_task(cog._arrancar_si_hace_falta(vc))
-    await sintetizando.wait()
-    await _revisar(cog, [vc], 4)
-    suelta.set()
-    await arranque
-    assert vc.tocando == [primero] and list(vc.queue) == [segundo]
-
 async def test_una_transicion_que_se_resuelve_entre_revisiones_no_acumula(cog):
     vc = FakePlayer(temas=[FakeTrack("de la cola")])
     await cog._vigilar_una_vez([vc])
@@ -1123,20 +994,7 @@ async def test_con_cola_el_autoplay_se_queda_quieto_aunque_se_lo_incluya(cog):
     await cog._arrancar_si_hace_falta(vc, incluir_autoplay=True)
     assert vc.tocando == [pedida] and list(vc.auto_queue) == [sugerida]
 
-async def test_el_corte_del_dj_abre_el_tema_del_autoplay_sin_perderlo(cog, monkeypatch):
-    sugerida, corte = FakeTrack("sugerida"), _clip_del_dj()
-    vc = FakePlayer(auto=[sugerida])
-    presentados = []
-    async def _dj(self, vc, para, session):
-        presentados.append(para)
-        vc.queue.put_at(0, corte)
-
-    monkeypatch.setattr(cog.dj, "available", lambda: True)
-    monkeypatch.setattr(Locutor, "encolar", _dj)
-    await cog._arrancar_si_hace_falta(vc, incluir_autoplay=True)
-    assert presentados == [sugerida] and vc.tocando == [corte] and list(vc.auto_queue) == [sugerida]
-
-async def test_cog_load_arranca_vigilante_y_guardador_y_cog_unload_los_cancela_y_cierra_el_resolver(cog, lifecycle):
+async def test_cog_load_arranca_vigilante_y_guardador_y_cog_unload_los_cancela_y_cierra_el_resolver(cog):
     cerrado = []
     async def _cerrar():
         cerrado.append(True)
@@ -1375,14 +1233,6 @@ async def test_pausar_o_cambiar_volumen_modo_o_autoplay_cuenta_como_cambio(jugad
     cambio(vc, cog)
     cog._guardar(siempre=False)
     assert len(escrituras) == 2
-
-async def test_los_cortes_del_dj_no_van_al_archivo(jugadores, cog, tmp_path, monkeypatch):
-    monkeypatch.setattr(music_mod.tts, "CACHE_DIR", tmp_path)
-    vc = jugadores.nuevo(cola=())
-    vc.queue.append(wavelink.Playable(_raw("corte", uri=str(tmp_path / "corte.wav"))))
-    vc.queue.append(wavelink.Playable(_raw("tema")))
-    cog._guardar(siempre=False)
-    assert _titulos_en_disco() == ["tema"]
 
 async def test_un_servidor_que_no_se_puede_fotografiar_no_frena_a_los_demas(jugadores, cog, caplog):
     jugadores.nuevo(guild_id=1).queue.mode = None
@@ -1816,12 +1666,8 @@ async def test_el_vigia_que_ya_esta_actuando_no_se_cancela_con_el_final_que_prov
     await asyncio.wait_for(vigia, timeout=5)
     assert not vigia.cancelled() and len(vc.skips) == 1
 
-@pytest.mark.parametrize("clip, segmentos", [(True, [Segmento(60_000, 70_000, 200_000)]), (False, [])],
-                         ids=["corte-del-dj", "sin-marcas"])
-async def test_sin_nada_que_saltar_no_se_programa_nada(cog, sin_panel, monkeypatch, clip, segmentos):
-    pista = _tema()
-    pista.is_dj_clip = clip
-    _, _, est, _ = await _arrancar(cog, monkeypatch, segmentos, pista=pista)
+async def test_sin_nada_que_saltar_no_se_programa_nada(cog, sin_panel, monkeypatch):
+    _, _, est, _ = await _arrancar(cog, monkeypatch, [], pista=_tema())
     assert est.segmentos == []
 
 async def test_con_sponsorblock_apagado_no_se_programa_ni_se_consulta_nada(cog, sin_panel):
@@ -1935,13 +1781,11 @@ async def test_un_tema_corto_sin_largo_stream_o_al_que_ya_le_quedan_30_segundos_
     await _precargada(est)
     assert [(p, reloj) for p, reloj, _ in escenario.pedidas] == [(siguiente, 0.0)]
 
-@pytest.mark.parametrize("otro", ["una canción", "un corte del DJ"])
-async def test_arrancar_otro_tema_cancela_la_precarga_del_anterior(cog, sin_panel, monkeypatch, otro):
+async def test_arrancar_otro_tema_cancela_la_precarga_del_anterior(cog, sin_panel, monkeypatch):
     siguiente = FakeTrack("la que sigue")
     vc, escenario, est, _ = await _arrancar(cog, monkeypatch, [], precarga=True, cola=[siguiente])
     anterior = est.precarga
     nuevo = _tema("otra")
-    nuevo.is_dj_clip = otro == "un corte del DJ"
     vc.current = nuevo
     await _inicio(cog, vc, nuevo)
     await asyncio.gather(anterior, return_exceptions=True)
@@ -1964,7 +1808,7 @@ async def test_un_error_dentro_de_la_tarea_se_anota_y_no_escapa(cog, sin_panel, 
 
 HIBRIDOS = {
     "play", "playnext", "autoplay", "pause", "resume", "skip", "stop", "queue", "nowplaying",
-    "panel", "loop", "shuffle", "volume", "remove", "dj", "lyrics", "letra", "radio",
+    "panel", "loop", "shuffle", "volume", "remove", "lyrics", "letra", "radio",
 }
 CON_CONTROL = ("pause", "resume", "skip", "stop", "loop", "shuffle", "volume", "remove", "letra", "radio")
 ALIAS = {
@@ -2323,17 +2167,10 @@ async def test_letra_con_un_argumento_raro_o_sin_canal_de_texto_avisa_y_no_cambi
     await cog.letra_cmd(cog, ctx, modo)
     assert aviso in ctx.ultimo and not cog.estacion(1).letra.activa
 
-async def test_letra_encendida_mientras_habla_el_dj_solo_avisa_que_habla(cog, en_vivo):
-    vc = _sonando(en_vivo)
-    vc.current = _clip_del_dj(f"{music_mod.tts.CACHE_DIR}/dj_abc.wav")
-    await cog.letra_cmd(cog, FakeCtx(vc), "on")
-    assert [m.contenido for m in vc.text_channel.mensajes] == [HABLA_EL_DJ]
-    assert cog.estacion(1).letra.tarea is None and en_vivo.busquedas == []
-
 async def test_sin_pista_no_se_pone_la_letra(cog, en_vivo):
     vc = _sonando(en_vivo)
     cog.estacion(1).letra.activa = True
-    await cog._poner_letra(vc, None, es_clip=False)
+    cog._poner_letra(vc, None)
     assert cog.estacion(1).letra.tarea is None
 
 async def test_con_la_letra_prendida_cada_tema_la_publica_debajo_del_panel_y_borra_la_anterior(cog, en_vivo):
@@ -2364,19 +2201,6 @@ async def test_la_letra_se_busca_una_vez_y_queda_en_la_cache_que_comparte_con_la
     await _publicada(vc, 2)
     assert en_vivo.busquedas == [("Rick Astley - Never Gonna Give You Up", "Rick Astley", "Never Gonna Give You Up", 180_000)]
     assert list(cog.letras._datos) == [music_mod.resolver.clave_de_pista(vc.current)]
-
-async def test_si_habla_el_dj_la_letra_lo_dice_y_el_tema_que_sigue_la_vuelve_a_publicar(cog, en_vivo):
-    vc = _sonando(en_vivo)
-    cog.estacion(1).letra.activa = True
-    await _arranca(cog, vc)
-    await _publicada(vc)
-    await _inicio(cog, vc, _clip_del_dj())
-    assert en_vivo.registro[-1] == ("edita", HABLA_EL_DJ) and cog.estacion(1).letra.tarea is None
-    await _arranca(cog, vc, FakeTrack("Tema B"))
-    await _publicada(vc, 2)
-    texto_b = armar_texto("Tema B", LETRA_EN_VIVO.lineas, 0)
-    assert en_vivo.registro[-3:] == [("borra", HABLA_EL_DJ), "panel", ("publica", texto_b)]
-    assert [m.contenido for m in vc.text_channel.vivos] == [texto_b]
 
 async def test_un_tema_sin_tiempos_se_publica_con_el_aviso_debajo_del_panel(cog, en_vivo):
     en_vivo.letra = Letra(False, [(None, "uno"), (None, "dos")])
@@ -2493,7 +2317,7 @@ async def test_con_canal_panel_el_panel_va_al_canal_fijo_si_puede_escribir(cog, 
     await cog._post_panel(vc.guild, vc)
     assert (len(fijo.enviados), len(vc.text_channel.enviados)) == ((1, 0) if puede else (0, 1))
 
-async def test_al_cargar_el_cog_registra_la_vista_persistente_del_panel(cog, lifecycle):
+async def test_al_cargar_el_cog_registra_la_vista_persistente_del_panel(cog):
     class BotQueRegistraVistas:
         """Valida como `Client.add_view`: solo acepta vistas persistentes."""
         def __init__(self):

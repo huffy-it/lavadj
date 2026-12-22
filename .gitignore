@@ -4,11 +4,12 @@ __pycache__/
 *.pyc
 *.pyo
 logs/
-dj_cache/
-dj_feeds.json
 /lavalink/
 bot_out.log
 bot_err.log
 estado/
+# Restos de la voz del DJ, que ya no existe: se pueden borrar.
 /voces/
+/dj_cache/
+/dj_feeds.json
 .coverage*

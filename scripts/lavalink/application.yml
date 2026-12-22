@@ -31,9 +31,7 @@ lavalink:
       twitch: true
       vimeo: true
       http: true
-      # Los clips de voz del DJ son .wav en dj_cache/, montado en el contenedor
-      # con la misma ruta absoluta que ve el bot.
-      local: true
+      local: false
     filters:
       volume: true
       equalizer: true

@@ -9,11 +9,8 @@ from discord import app_commands
 from discord.ext import commands
 import wavelink
 
-from core import cola_spotify, config, controller, lyrics, persistencia, resolver, spotify, tts
-from core.dj import DJ
+from core import cola_spotify, config, controller, lyrics, persistencia, resolver, spotify
 from core.estacion import Estacion
-from core.feeds import FeedCache
-from core.locutor import Locutor, indice_siguiente, proximo
 from core.messages import split_message
 from core.panel import PlayerPanel
 from core.reintentos import REINTENTOS_POR_PISTA, Accion, decidir
@@ -84,6 +81,13 @@ def en_el_mismo_canal():
     return commands.check(predicado)
 
 
+def proximo(vc: wavelink.Player):
+    """El tema que suena después: el de la cola, o el que puso el autoplay."""
+    if vc.queue:
+        return vc.queue[0]
+    return vc.auto_queue[0] if vc.auto_queue else None
+
+
 def format_duration(milliseconds: int) -> str:
     if not milliseconds:
         return "?"
@@ -137,10 +141,8 @@ class Music(commands.Cog):
         # esperando -> retomando -> activa -> cerrada. Solo en `activa` se escribe: antes, una
         # foto vacía pisaría las guardadas que aún no se leyeron; después de cerrar, también.
         self._persistencia = "esperando"
-        # Cómo viene la transmisión. Lo lee el panel por la API y lo dice el DJ.
+        # Cómo viene la transmisión. Lo lee el panel por la API.
         self.salud = Salud()
-        self.dj = DJ()
-        self.locutor = Locutor(self.dj)
         # Una para todo el bot: la letra en vivo de Discord y `/api/letra` del panel web no buscan dos veces la misma.
         self.letras = lyrics.Letras()
         # La del bot, para que el player y el cog vean los mismos videos sin caso.
@@ -164,14 +166,6 @@ class Music(commands.Cog):
 
     async def cog_load(self):
         self._session = aiohttp.ClientSession()
-        feed_urls = DJ.load_feed_urls()
-        if feed_urls:
-            self.dj.feeds = FeedCache(feed_urls)
-        if not tts.available():
-            self.dj.enabled = False
-            log.warning("No hay espeak-ng ni una voz de Piper instalada: el DJ queda desactivado")
-        else:
-            log.info("DJ activo (%s feeds)", len(feed_urls))
         self._vigilante = self._segundo_plano(self._vigilar())
         self._guardador = self._segundo_plano(self._guardar_en_bucle())
         if self.bot is not None:    # los tests construyen el cog sin bot
@@ -254,7 +248,6 @@ class Music(commands.Cog):
             await asyncio.sleep(IDLE_TIMEOUT)
             if vc and vc.connected and not vc.playing:
                 await vc.disconnect()
-                self.dj.drop(guild_id)
                 await self._delete_panel(guild_id)
                 text_channel = getattr(vc, "text_channel", None)
                 if text_channel:
@@ -267,13 +260,8 @@ class Music(commands.Cog):
         vc: wavelink.Player = guild.voice_client
         est = self.estacion(guild.id)
         est.cancelar_tareas()
-        self.dj.drop(guild.id)
         self.salud.sin_siguiente(guild.id)
         if vc:
-            # Los cortes del DJ que esperan en la cola no van a sonar nunca: sin
-            # esto sus wavs se quedan en dj_cache hasta el próximo arranque.
-            for pista in vc.queue:
-                self.locutor.borrar_clip(pista)
             vc.queue.clear()
             vc.auto_queue.clear()
             await vc.disconnect()
@@ -380,7 +368,7 @@ class Music(commands.Cog):
         """Cambia la `auto_queue` por el mix de YouTube Music de `pista`, sin ella ni lo que ya sonó; devuelve cuántos temas quedaron.
 
         Es la consulta del AutoPlay de wavelink. Si la carga falla o no trae nada la deja vacía y wavelink
-        recomienda de nuevo desde el historial. De `queue`, lo que pidió la gente, solo salen los cortes del DJ que quedan sin su canción.
+        recomienda de nuevo desde el historial. `queue`, lo que pidió la gente, no se toca.
         """
         # El panel web muestra que se está armando y a partir de qué tema salió la que hay.
         vc.armando_radio = getattr(vc, "armando_radio", 0) + 1
@@ -419,7 +407,6 @@ class Music(commands.Cog):
                     temas.append(tema)
             vc.auto_queue.clear()
             vc.auto_queue.put(temas)
-            self.locutor.descartar_huerfanos(vc)
             return len(temas)
 
     async def _radio_tras_pedir(self, vc: wavelink.Player, pista: wavelink.Playable) -> None:
@@ -436,8 +423,6 @@ class Music(commands.Cog):
         vc: wavelink.Player = guild.voice_client
         if not vc or not vc.current:
             return "No hay nada reproduciendo."
-        if self.locutor.es_clip(vc.current):
-            return "Ahora habla el DJ: prueba otra vez cuando suene el tema."
         if not self.autoplay_activo(guild.id):
             self.poner_autoplay(guild.id, vc, True)
         titulo, temas = resolver.titulo_de(vc.current), await self.rearmar_radio(vc, vc.current)
@@ -451,12 +436,11 @@ class Music(commands.Cog):
     def _precargar_siguiente(self, vc: wavelink.Player) -> None:
         """Le pide al resolver que adelante la URL del tema que viene.
 
-        Los clips del DJ no tienen URL que adelantar. Es una optimización: si
-        falla, que no se lleve por delante el panel ni el corte del DJ que siguen
-        al listener.
+        Es una optimización: si falla, que no se lleve por delante el panel que
+        sigue al listener.
         """
         siguiente = proximo(vc)
-        if siguiente is None or getattr(siguiente, "is_dj_clip", False):
+        if siguiente is None:
             return
         # El del player, que es el que va a resolver después; en la práctica es el
         # mismo que `self.resolver` (`_connect_voice` los empareja).
@@ -536,7 +520,7 @@ class Music(commands.Cog):
         quien = getattr(vc, "resolver", None) or self.resolver
         try:
             segmentos = quien.segmentos_de(sonando)
-        except Exception:  # noqa: BLE001 - es un extra: que no se lleve por delante el panel ni el corte del DJ
+        except Exception:  # noqa: BLE001 - es un extra: que no se lleve por delante el panel
             log.warning("No pude leer las partes que no son música del tema", exc_info=True)
             return
         est.segmentos.extend(
@@ -584,10 +568,6 @@ class Music(commands.Cog):
     @commands.Cog.listener()
     async def on_wavelink_track_end(self, payload: wavelink.TrackEndEventPayload):
         vc: wavelink.Player = payload.player
-        # El wav del DJ ya sonó (o se cortó): no hace falta en disco. Si solo se
-        # borrara al arrancar el bot, dj_cache crecería sin tope.
-        if payload.track is not None:
-            self.locutor.borrar_clip(payload.track)
         if not vc or not vc.guild:
             return
 
@@ -596,7 +576,7 @@ class Music(commands.Cog):
             est.cancelar_segmentos()
             est.cancelar_precarga()
 
-        # Empieza a correr el hueco hasta la próxima pista, sea canción o clip.
+        # Empieza a correr el hueco hasta la próxima pista.
         # Un skip también cuenta: es silencio que se escucha.
         self.salud.termino(vc.guild.id)
 
@@ -606,10 +586,8 @@ class Music(commands.Cog):
         if payload.reason == "finished" and payload.track is not None:
             est = self.estacion(vc.guild.id)
             est.reintentos.pop(resolver.id_de_cancion(payload.track), None)
-            # Sonó una canción entera: la racha de temas perdidos se corta. El
-            # clip del DJ no cuenta, que el aviso de "la salteo" también es uno.
-            if not self.locutor.es_clip(payload.track):
-                est.caidas = 0
+            # Sonó una canción entera: la racha de temas perdidos se corta.
+            est.caidas = 0
 
         # Del "qué suena ahora" se encarga el AutoPlay de wavelink; aquí solo
         # atendemos el final de la cola. "replaced" es un skip: viene otro tema.
@@ -623,7 +601,6 @@ class Music(commands.Cog):
         self.salud.sin_siguiente(vc.guild.id)
         await self._delete_panel(vc.guild.id)
         await self.estacion(vc.guild.id).letra.apagar()
-        self.dj.drop(vc.guild.id)
         await self._schedule_idle_disconnect(vc.guild, vc)
 
     @commands.Cog.listener()
@@ -640,10 +617,7 @@ class Music(commands.Cog):
             return
 
         pista = payload.track
-        # El payload no trae los atributos que le colgamos nosotros: al clip del DJ
-        # hay que reconocerlo por la ruta. Un clip que falla no se reintenta: se
-        # vuelve a sintetizar solo en el próximo corte.
-        if pista is None or self.locutor.es_clip(pista):
+        if pista is None:
             return
 
         # wavelink cuenta fallos y, a los tres seguidos, deja de avanzar la cola
@@ -654,7 +628,7 @@ class Music(commands.Cog):
 
         est = self.estacion(vc.guild.id)
         cancion = resolver.id_de_cancion(pista)
-        # Tampoco trae quién la pidió: se lo pasa la que estaba sonando, que es la misma canción.
+        # El payload no trae quién la pidió: se lo pasa la que estaba sonando, que es la misma canción.
         for previa in (vc.current, getattr(vc, "_previous", None)):
             if previa is not None and previa is not pista and resolver.id_de_cancion(previa) == cancion:
                 resolver.heredar(pista, previa)
@@ -673,7 +647,6 @@ class Music(commands.Cog):
             log.info("Salteo %r: %s", titulo, motivo)
             if canal:
                 await canal.send(f"**{titulo}** {motivo}, la salteo.")
-            await self.locutor.decir(vc, self.salud.rendido(titulo, motivo))
         elif decision.accion is Accion.REINTENTAR:
             est.reintentos[cancion] = gastados + 1
             # Si se cortó a mitad de tema, el reintento sigue desde ahí; el corte
@@ -711,7 +684,6 @@ class Music(commands.Cog):
                 return
             if canal:
                 await canal.send(f"No pude sacar el audio de **{titulo}**, la salteo.")
-            await self.locutor.decir(vc, self.salud.rendido(titulo))
 
     @commands.Cog.listener()
     async def on_wavelink_track_start(self, payload: wavelink.TrackStartEventPayload):
@@ -723,35 +695,20 @@ class Music(commands.Cog):
         est.cancelar_idle()
         vc._inicio_ns = time.monotonic_ns()
 
-        # Mientras habla el DJ no se toca el panel: el que manda es el tema.
         # `payload.track` viene deserializado del evento de Lavalink y NO trae
         # los atributos que le colgamos nosotros; el que sí es `payload.original`.
         sonando = payload.original or payload.track
-        es_clip = getattr(sonando, "is_dj_clip", False)
 
-        # El hueco se mide con cualquier pista, también con el clip del DJ: el
-        # silencio antes de un corte lo oye igual quien escucha. Por eso va
-        # antes del `return` de los clips y aparte de `sono()`.
         hueco = self.salud.arranco(vc.guild.id)
         if hueco is not None:
-            log.info(
-                "Hueco de %.1f s hasta %r",
-                hueco, "corte del DJ" if es_clip else resolver.titulo_de(sonando),
-            )
+            log.info("Hueco de %.1f s hasta %r", hueco, resolver.titulo_de(sonando))
 
         # La URL del tema que viene se adelanta con lo que suena ya en marcha, para que el cambio no espere
-        # a yt-dlp. Con una canción, unos `PRECARGAR_ANTES` s antes de que acabe. El corte del DJ entra a la
-        # cola y se interpone: cuando arranca, `proximo` ya es la que viene tras él, y el rato de la voz es
-        # justo el que hace falta para resolverla, así que ahí va enseguida. `precargar` deduplica.
+        # a yt-dlp: unos `PRECARGAR_ANTES` s antes de que acabe.
         est.cancelar_precarga()
-        if es_clip:
-            self._precargar_siguiente(vc)
-            await self._poner_letra(vc, sonando, es_clip=True)
-            return
         est.precarga = asyncio.create_task(self._precargar_al_final(vc, est, sonando))
 
-        # Que arranque una canción es la única prueba de que esto funciona. El corte
-        # del DJ no cuenta: si contara, taparía para siempre que no suena música.
+        # Que arranque una canción es la única prueba de que esto funciona.
         self.salud.sono()
 
         self._programar_saltos(vc, sonando)
@@ -759,14 +716,7 @@ class Music(commands.Cog):
         # La letra se publica debajo del panel nuevo: el del tema anterior sale antes, para que no se quede arriba.
         await est.letra.parar()
         await self._post_panel(vc.guild, vc)
-        await self._poner_letra(vc, sonando, es_clip=False)
-
-        # El corte del próximo cambio se prepara ahora, con la canción sonando:
-        # sintetizar la voz toma su tiempo y así llega listo.
-        if self.dj.available():
-            siguiente = proximo(vc)
-            if siguiente is not None and not getattr(siguiente, "is_dj_clip", False):
-                self._segundo_plano(self.locutor.encolar(vc, siguiente, self._session))
+        self._poner_letra(vc, sonando)
 
     # --- letra en vivo -------------------------------------------------------
     def _buscar_letra(self, pista: wavelink.Playable):
@@ -777,18 +727,15 @@ class Music(commands.Cog):
         buscar = partial(lyrics.find_synced, self._session, titulo, artista, cancion, largo)
         return lambda: self.letras.obtener(resolver.clave_de_pista(pista), buscar)
 
-    async def _poner_letra(self, vc: wavelink.Player, pista: wavelink.Playable, *, es_clip: bool) -> None:
-        """Pone la letra en vivo al día con lo que suena: la del tema, o el aviso si habla el DJ. Apagada, no hace nada."""
+    def _poner_letra(self, vc: wavelink.Player, pista: wavelink.Playable) -> None:
+        """Pone la letra en vivo al día con el tema que suena. Apagada, no hace nada."""
         est = self.estacion(vc.guild.id)
         canal = getattr(vc, "text_channel", None)
         if not est.letra.activa or canal is None or pista is None:
             return
-        if es_clip:
-            await est.letra.dj(canal)
-        else:
-            est.letra.seguir(
-                vc, pista, canal, titulo=resolver.titulo_de(pista), posicion=self.posicion_viva, obtener=self._buscar_letra(pista),
-            )
+        est.letra.seguir(
+            vc, pista, canal, titulo=resolver.titulo_de(pista), posicion=self.posicion_viva, obtener=self._buscar_letra(pista),
+        )
 
     async def alternar_letra(self, guild: discord.Guild, modo: bool | None = None) -> str:
         """Enciende o apaga la letra en vivo (sin `modo`, alterna) y devuelve el aviso para quien lo pidió."""
@@ -803,7 +750,7 @@ class Music(commands.Cog):
             return "No tengo un canal de texto donde publicar la letra."
         est.letra.activa = True
         await est.letra.parar()     # si ya estaba prendida, el mensaje vuelve a salir al final del chat
-        await self._poner_letra(vc, vc.current, es_clip=self.locutor.es_clip(vc.current))
+        self._poner_letra(vc, vc.current)
         return "🎤 Letra en vivo encendida: la voy editando en el chat línea a línea."
 
     # --- helpers -------------------------------------------------------------
@@ -865,14 +812,6 @@ class Music(commands.Cog):
             cola = self._cola_a_tocar(vc, incluir_autoplay)
             if self._ocupado(vc) or cola is None:
                 return
-            # Presentación del primer tema: aquí sí hay que esperar a que la voz
-            # esté sintetizada, porque no hay nada sonando todavía.
-            if self.dj.available():
-                await self.locutor.encolar(vc, cola[0], self._session)
-                # Pudo arrancar otro tema, y el corte queda al frente de `queue`.
-                cola = self._cola_a_tocar(vc, incluir_autoplay)
-                if self._ocupado(vc) or cola is None:
-                    return
             # Lo pidió alguien: si la cola se había parado por fallos en cadena,
             # esto la retoma.
             vc._error_count = 0
@@ -904,7 +843,7 @@ class Music(commands.Cog):
         # Parada por caídas en cadena: destrabarla volvía a quemar la cola en bucle.
         if est.parada:
             return False
-        # Lock tomado: hay un arranque en marcha (la voz del DJ sintetizándose).
+        # Lock tomado: hay un arranque en marcha.
         return not est.arranque.locked()
 
     async def _vigilar_una_vez(self, players) -> None:
@@ -944,8 +883,7 @@ class Music(commands.Cog):
                 if getattr(vc, "guild", None) is None or not vc.connected:
                     continue
                 foto = persistencia.tomar(
-                    vc, posicion=self._posicion(vc), es_clip=self.locutor.es_clip,
-                    autoplay=self.autoplay_activo(vc.guild.id),
+                    vc, posicion=self._posicion(vc), autoplay=self.autoplay_activo(vc.guild.id),
                 )
             except Exception:  # noqa: BLE001 - un servidor roto no frena a los demás
                 log.exception("No pude fotografiar la cola de %s", getattr(vc, "guild", "?"))
@@ -1160,10 +1098,7 @@ class Music(commands.Cog):
                 await ctx.send(f"▶️ **{track.title}**")
             return await self._arrancar_si_hace_falta(vc)
 
-        # Al frente de todo, incluso de un corte del DJ que ya esté esperando:
-        # el clip sigue pegado a la canción que presenta, que pasa a ser la
-        # segunda.
-        vc.queue.put_at(indice_siguiente(vc), track)
+        vc.queue.put_at(0, track)
         await ctx.send(f"🔝 La próxima: **{track.title}**")
 
     # --- autocompletado de /play y /playnext -----------------------------------------
@@ -1464,40 +1399,6 @@ class Music(commands.Cog):
             await ctx.send(f"Eliminado: **{track.title}**")
         except IndexError:
             await ctx.send(f"No hay canción en la posición {pos}.")
-
-    @commands.hybrid_command(name='dj', description="El DJ de radio: habla en el próximo corte, se enciende o apaga, o ajusta su voz")
-    @app_commands.describe(opcion="on, off o vol; vacío hace que hable en el próximo corte", valor="Con vol: volumen de la voz del DJ, de 0 a 200")
-    @app_commands.choices(opcion=[app_commands.Choice(name="Encender", value="on"), app_commands.Choice(name="Apagar", value="off"), app_commands.Choice(name="Volumen de su voz", value="vol")])
-    async def dj_cmd(self, ctx: commands.Context, opcion: str = "", valor: str = ""):
-        """El DJ de radio: `!dj` habla en el próximo corte, `!dj on|off` lo enciende o apaga, `!dj vol 0-200` ajusta su voz."""
-        if not opcion:
-            if not self.dj.available():
-                return await ctx.send("El DJ está apagado o falta espeak-ng.")
-            self.dj.force(ctx.guild.id)
-            return await ctx.send("🎙️ El DJ habla en el próximo corte.")
-
-        opcion = opcion.lower()
-        if opcion in ("on", "off"):
-            if opcion == "on" and not tts.available():
-                return await ctx.send("No puedo: falta `espeak-ng` en el sistema.")
-            self.dj.enabled = opcion == "on"
-            return await ctx.send(f"DJ {'activado 🎙️' if self.dj.enabled else 'apagado'}")
-
-        if opcion in ("vol", "volumen"):
-            if not valor:
-                return await ctx.send(f"La voz del DJ está al **{self.dj.volume}%**. Usa `!dj vol 0-200`.")
-            try:
-                pedido = int(valor)
-            except ValueError:
-                return await ctx.send("El volumen del DJ va entre 0 y 200.")
-            aplicado = self.dj.set_volume(pedido)
-            if aplicado == 0:
-                return await ctx.send("DJ muteado 🔇 (`!dj vol 100` lo devuelve).")
-            # El clip se sintetiza mientras suena el tema anterior, así que el
-            # que ya está listo sale con el volumen viejo.
-            return await ctx.send(f"Voz del DJ al **{aplicado}%** 🎚️ (se escucha desde el próximo corte).")
-
-        await ctx.send("Uso: `!dj`, `!dj on|off`, `!dj vol 0-200`")
 
     @en_el_mismo_canal()
     @commands.hybrid_command(name='letra', description="Muestra la letra en vivo en el chat, línea a línea, mientras suena el tema")

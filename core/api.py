@@ -1,7 +1,7 @@
 """API HTTP local de control: es como los paneles (GTK y web) hablan con el bot.
 
-El bot expone unos pocos endpoints en localhost (estado, log, titulares, letra,
-volumen del DJ, refrescar noticias y apagar) y sirve el panel web en `/`; los paneles son
+El bot expone unos pocos endpoints en localhost (estado, log, letra,
+cola, reproducción y apagar) y sirve el panel web en `/`; los paneles son
 clientes HTTP comunes y corrientes.
 
 Solo escucha en 127.0.0.1: no hay autenticación a propósito, porque nada de
@@ -21,10 +21,7 @@ import aiohttp
 import wavelink
 from aiohttp import web
 
-from core import ajustes, cola_web, config, lyrics, resolver, tts, voces
-from core.feeds import invalidate_all as invalidate_feeds
-from core.feeds import refresh_all as refresh_feeds
-from core.guionista import CLAUDE, FRASES, NOMBRES, OLLAMA
+from core import cola_web, config, lyrics, resolver
 
 log =logging.getLogger("api")
 
@@ -33,14 +30,7 @@ HOST = config.API_HOST
 PAGINA = Path(__file__).parent / "static" / "panel.html"
 LOG_FILE = config.PROJECT_ROOT / "logs" / "bot.log"
 
-# El cog de música es el dueño del DJ y de la caché de titulares.
 COG = "Music"
-
-
-def _dj(request: web.Request):
-    """El DJ del bot, o None si el cog todavía no cargó."""
-    cog = request.app["bot"].get_cog(COG)
-    return getattr(cog, "dj", None) if cog else None
 
 
 def _sin_cog() -> web.Response:
@@ -71,15 +61,13 @@ def _posicion_ms(bot, vc) -> int:
 
 
 def _reproduccion(bot, vc) -> dict:
-    """Dónde va la pista en curso, lo que el panel necesita para seguir la letra. `dj`: es un corte del locutor, no una canción."""
+    """Dónde va la pista en curso, lo que el panel necesita para seguir la letra."""
     actual = getattr(vc, "current", None)
-    dj = bool(getattr(actual, "is_dj_clip", False))
     largo = int(getattr(actual, "length", 0) or 0)
     posicion = _posicion_ms(bot, vc) if actual is not None else 0
     return {
         "pausado": bool(getattr(vc, "paused", False)),
-        "dj": dj,
-        "pista": id_de_pista(actual) if actual is not None and not dj else None,
+        "pista": id_de_pista(actual) if actual is not None else None,
         "posicion_ms": min(posicion, largo) if largo else posicion,
         "duracion_ms": largo,
     }
@@ -164,46 +152,11 @@ async def handle_status(request: web.Request) -> web.Response:
     })
 
 
-def _foto_de_titulares(dj) -> dict:
-    """Lo que hay en la caché de noticias, listo para el panel."""
-    cache = getattr(dj, "feeds", None) if dj else None
-    if not cache:
-        # Sin dj_feeds.json no hay caché que mirar. No es un error: el DJ
-        # funciona igual, solo que sin noticias.
-        return {"titulares": [], "edad": None, "fuentes": 0}
-    return cache.snapshot()
-
-
-async def handle_refresh(request: web.Request) -> web.Response:
-    dj = _dj(request)
-    cog = request.app["bot"].get_cog(COG)
-    session = getattr(cog, "_session", None) if cog else None
-
-    if session is None:
-        # Sin sesión HTTP no se puede bajar nada; al menos se vence lo que hay
-        # para que el próximo corte del DJ traiga noticias frescas.
-        tocadas = invalidate_feeds()
-        log.info("API: titulares vencidos sin rebajar (%s caché/s)", tocadas)
-    else:
-        tocadas = await refresh_feeds(session)
-        log.info("API: titulares rebajados (%s caché/s)", tocadas)
-
-    return web.json_response({"status": "ok", "cleared": tocadas, **_foto_de_titulares(dj)})
-
-
-async def handle_headlines(request: web.Request) -> web.Response:
-    """Los titulares que el DJ tiene esperando salir al aire."""
-    cog = request.app["bot"].get_cog(COG)
-    if not cog:
-        return _sin_cog()
-    return web.json_response(_foto_de_titulares(cog.dj))
-
-
 def _letra_json(motivo: str | None, **campos) -> web.Response:
     """La respuesta de `/api/letra`. Sin letra sale vacía con el `motivo`; `ahora_ms` es la hora del servidor."""
     return web.json_response({
         "servidor": None, "cancion": None, "pista": None, "sincronizada": False, "lineas": [],
-        "posicion_ms": 0, "pausado": False, "duracion_ms": 0, "dj": False,
+        "posicion_ms": 0, "pausado": False, "duracion_ms": 0,
         "ahora_ms": int(time.time() * 1000), "motivo": motivo, **campos,
     })
 
@@ -231,7 +184,7 @@ async def handle_letra(request: web.Request) -> web.Response:
     """La letra de lo que suena, con tiempos si los hay. `?servidor=<id>`; sin él, el primero que tenga algo sonando.
 
     Que no haya letra no es un error: sale vacía con el `motivo` (`nada_sonando`,
-    `dj`, `sin_letra`, `cambio` si la pista cambió mientras se buscaba, `error`).
+    `sin_letra`, `cambio` si la pista cambió mientras se buscaba, `error`).
     """
     bot = request.app["bot"]
     guild = _sala_sonando(bot, request.query.get("servidor"))
@@ -239,8 +192,8 @@ async def handle_letra(request: web.Request) -> web.Response:
         return _letra_json("nada_sonando")
     vc, base = guild.voice_client, {"servidor": str(guild.id)}
     antes = _reproduccion(bot, vc)
-    if antes["dj"] or antes["pista"] is None:
-        return _letra_json("dj" if antes["dj"] else "nada_sonando", dj=antes["dj"], **base)
+    if antes["pista"] is None:
+        return _letra_json("nada_sonando", **base)
     actual = vc.current
     titulo = resolver.titulo_de(actual)
     buscar = partial(_buscar_letra, bot, titulo, getattr(actual, "author", "") or "", antes["duracion_ms"])
@@ -278,124 +231,6 @@ async def handle_radio(request: web.Request) -> web.Response:
         return web.json_response({"ok": False, "aviso": "No pude armar la radio de este tema."}, status=500)
     log.info("API: radio de lo que suena en %s", guild.id)
     return web.json_response({"ok": True, "aviso": aviso})
-
-
-async def handle_dj_volume(request: web.Request) -> web.Response:
-    """Lee o mueve el volumen de la voz del DJ (0-200%)."""
-    dj = _dj(request)
-    if dj is None:
-        return _sin_cog()
-
-    if request.method == "POST":
-        crudo = request.query.get("valor", "")
-        try:
-            pedido = int(crudo)
-        except ValueError:
-            return web.json_response(
-                {"error": f"volumen inválido: {crudo!r}"}, status=400
-            )
-        log.info("API: volumen del DJ a %s%%", dj.set_volume(pedido))
-
-    return web.json_response({"volumen": dj.volume, "disponible": dj.available()})
-
-
-MUESTRA = "Buenas noches, estás escuchando LavaDJ. Esta es mi voz."
-
-
-def _estado_de_voces() -> dict:
-    return {
-        "voces": voces.listar(),
-        "en_uso": ajustes.obtener("voz"),
-        "filtro_radio": ajustes.obtener("filtro_radio"),
-        "piper": voces.piper_disponible(),
-    }
-
-
-def _con_voz(request: web.Request, accion) -> web.Response:
-    """Aplica `accion(id)` a la voz de `?voz=` y devuelve el estado de las voces."""
-    voz_id = request.query.get("voz", "")
-    if voz_id not in voces.CATALOGO:
-        return web.json_response({"error": f"voz desconocida: {voz_id!r}"}, status=404)
-    try:
-        accion(voz_id)
-    except voces.ErrorDeVoz as error:
-        return web.json_response({"error": str(error)}, status=409)
-    return web.json_response(_estado_de_voces())
-
-
-async def handle_voces(request: web.Request) -> web.Response:
-    """El catálogo de voces con su estado, la que está en uso y el filtro de radio."""
-    return web.json_response(_estado_de_voces())
-
-
-async def handle_voz(request: web.Request) -> web.Response:
-    """Elige la voz del DJ; solo una instalada."""
-    return _con_voz(request, voces.elegir)
-
-
-async def handle_voces_descargar(request: web.Request) -> web.Response:
-    """Empieza a bajar una voz en segundo plano; el progreso sale en `/api/voces`."""
-    return _con_voz(request, voces.descargas.iniciar)
-
-
-async def handle_voces_borrar(request: web.Request) -> web.Response:
-    return _con_voz(request, voces.borrar)
-
-
-async def handle_voz_filtro(request: web.Request) -> web.Response:
-    """Enciende (`?activo=1`) o apaga (`?activo=0`) el filtro de radio."""
-    activo = request.query.get("activo", "")
-    if activo not in ("0", "1"):
-        return web.json_response({"error": f"activo inválido: {activo!r}"}, status=400)
-    try:
-        voces.poner_filtro(activo == "1")
-    except voces.ErrorDeVoz as error:
-        return web.json_response({"error": str(error)}, status=500)
-    return web.json_response(_estado_de_voces())
-
-
-async def handle_voces_muestra(request: web.Request) -> web.Response:
-    """Una frase corta con la voz de `?voz=` y el filtro actual, en wav, para escucharla antes de elegirla."""
-    voz_id = request.query.get("voz", "")
-    if voz_id not in voces.CATALOGO:
-        return web.json_response({"error": f"voz desconocida: {voz_id!r}"}, status=404)
-    if not voces.instalada(voz_id):
-        return web.json_response({"error": "esa voz no está instalada"}, status=409)
-    ruta = await tts.synthesize(MUESTRA, voz=voz_id)
-    if ruta is None:
-        return web.json_response({"error": "no pude sintetizar la muestra"}, status=503)
-    try:
-        audio = await asyncio.to_thread(ruta.read_bytes)
-    finally:
-        tts.cleanup(ruta)
-    return web.Response(body=audio, content_type="audio/wav")
-
-
-async def handle_guionista(request: web.Request) -> web.Response:
-    """Lee el guionista del DJ; con POST `?nombre=` lo cambia en caliente y guarda la elección."""
-    dj = _dj(request)
-    if dj is None:
-        return _sin_cog()
-    guionista = dj.guionista
-    session = getattr(request.app["bot"].get_cog(COG), "_session", None)
-    if request.method == "POST":
-        nombre = request.query.get("nombre", "")
-        if nombre not in NOMBRES:
-            return web.json_response({"error": f"guionista desconocido: {nombre!r} (hay {', '.join(NOMBRES)})"}, status=400)
-        if nombre != FRASES and not (await guionista.disponibles(session))[nombre]:
-            return web.json_response({"error": f"{nombre} no está disponible ahora"}, status=409)
-        try:
-            ajustes.guardar(guionista=nombre)
-        except OSError as error:
-            return web.json_response({"error": f"no pude guardar el ajuste: {error}"}, status=500)
-        guionista.elegir(nombre)
-        log.info("API: guionista del DJ a %s", nombre)
-    return web.json_response({
-        "activo": guionista.activo,
-        "disponibles": await guionista.disponibles(session),
-        "ultimo_error": guionista.ultimo_error,
-        "modelos": {CLAUDE: config.DJ_GUIONISTA_MODELO, OLLAMA: config.OLLAMA_MODELO},
-    })
 
 
 async def handle_pagina(request: web.Request) -> web.Response:
@@ -597,20 +432,8 @@ def crear_app(bot, apagar: asyncio.Event, puerto: int) -> web.Application:
         web.get("/", handle_pagina),
         web.get("/api/log", handle_log),
         web.get("/api/status", handle_status),
-        web.get("/api/headlines", handle_headlines),
         web.get("/api/letra", handle_letra),
         web.post("/api/radio", handle_radio),
-        web.get("/api/dj_volume", handle_dj_volume),
-        web.post("/api/dj_volume", handle_dj_volume),
-        web.get("/api/voces", handle_voces),
-        web.get("/api/voces/muestra", handle_voces_muestra),
-        web.post("/api/voz", handle_voz),
-        web.post("/api/voz/filtro", handle_voz_filtro),
-        web.post("/api/voces/descargar", handle_voces_descargar),
-        web.post("/api/voces/borrar", handle_voces_borrar),
-        web.get("/api/guionista", handle_guionista),
-        web.post("/api/guionista", handle_guionista),
-        web.post("/api/refresh_news", handle_refresh),
         web.post("/api/stop", handle_stop),
         web.get("/api/cola", _web(handle_cola)),
         web.post("/api/cola", _web(handle_agregar)),
