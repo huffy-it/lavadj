@@ -21,7 +21,7 @@ import aiohttp
 import wavelink
 from aiohttp import web
 
-from core import ajustes, config, lyrics, resolver, tts, voces
+from core import ajustes, cola_web, config, lyrics, resolver, tts, voces
 from core.feeds import invalidate_all as invalidate_feeds
 from core.feeds import refresh_all as refresh_feeds
 from core.guionista import CLAUDE, FRASES, NOMBRES, OLLAMA
@@ -98,7 +98,7 @@ def _estado_voz(bot) -> list[dict]:
             "canal": vc.channel.name if vc.channel else None,
             "sonando": bool(getattr(vc, "playing", False)),
             "cancion": actual.title if actual else None,
-            "en_cola": len(vc.queue) if hasattr(vc, "queue") else 0,
+            **cola_web.estado_de_sala(bot.get_cog(COG), vc, guild.id),
             **_reproduccion(bot, vc),
         })
     return salas
@@ -432,6 +432,123 @@ async def handle_stop(request: web.Request) -> web.Response:
     return web.json_response({"status": "stopping", "todo": todo})
 
 
+# --- la cola desde el panel web (la lógica está en core/cola_web.py) ------------
+def _web(handler):
+    """Resuelve el cog y convierte lo que devuelve o falla `handler(request, cog)` en la respuesta JSON."""
+    async def envuelto(request: web.Request) -> web.Response:
+        cog = request.app["bot"].get_cog(COG)
+        if not cog:
+            return _sin_cog()
+        try:
+            return web.json_response(await handler(request, cog))
+        except cola_web.ErrorWeb as error:
+            return web.json_response({"error": error.frase}, status=error.estado)
+        except Exception:
+            log.exception("API: falló %s %s", request.method, request.path)
+            return web.json_response({"error": "algo falló de mi lado"}, status=500)
+    return envuelto
+
+
+def _parametro(request: web.Request, nombre: str, opciones: tuple[str, ...] = (), por_defecto: str | None = None) -> str:
+    valor = request.query.get(nombre, por_defecto)
+    if valor is None or (opciones and valor not in opciones):
+        raise cola_web.ErrorWeb(400, f"parámetro inválido: {nombre}")
+    return valor
+
+
+def _numero(request: web.Request, nombre: str) -> int:
+    valor = _parametro(request, nombre)
+    if not (valor.isascii() and valor.isdigit() and int(valor) > 0):
+        raise cola_web.ErrorWeb(400, f"parámetro inválido: {nombre}")
+    return int(valor)
+
+
+def _guild_pedido(request: web.Request, guild_id: int):
+    if not config.servidor_permitido(guild_id, config.SERVIDORES_PERMITIDOS):
+        raise cola_web.ErrorWeb(403, "Ese servidor no está permitido.")
+    for guild in request.app["bot"].guilds:
+        if guild.id == guild_id:
+            return guild
+    raise cola_web.ErrorWeb(404, "No conozco ese servidor.")
+
+
+def _sala(request: web.Request):
+    """El player y el servidor de `?servidor=`; sin él, el primero permitido que esté en un canal de voz."""
+    if request.query.get("servidor"):
+        guild = _guild_pedido(request, _numero(request, "servidor"))
+    else:
+        guild = next((
+            g for g in request.app["bot"].guilds
+            if g.voice_client and config.servidor_permitido(g.id, config.SERVIDORES_PERMITIDOS)
+        ), None)
+    if guild is None or not guild.voice_client:
+        raise cola_web.ErrorWeb(409, "No estoy en ningún canal de voz.")
+    return guild.voice_client, guild
+
+
+async def handle_cola(request, cog):
+    vc, guild = _sala(request)
+    return cola_web.foto(cog, vc, guild)
+
+
+async def handle_buscar(request, cog):
+    return await request.app["cola_web"].buscar(_parametro(request, "q"))
+
+
+async def handle_agregar(request, cog):
+    vc, guild = _sala(request)
+    resultado = _parametro(request, "resultado")
+    radio = _parametro(request, "radio", ("0", "1"), "1") == "1"
+    if ("donde" in request.query) == ("puesto" in request.query):
+        raise cola_web.ErrorWeb(400, "indica donde o puesto")
+    puesto, al_final = None, False
+    if "puesto" in request.query:
+        puesto = _numero(request, "puesto")
+    else:
+        al_final = _parametro(request, "donde", ("siguiente", "final")) == "final"
+    return cola_web.agregar(
+        request.app["cola_web"], cog, vc, guild, resultado, puesto=puesto, al_final=al_final, radio=radio,
+    )
+
+
+async def handle_quitar(request, cog):
+    vc, guild = _sala(request)
+    return cola_web.quitar(request.app["cola_web"], cog, vc, guild, _parametro(request, "id"))
+
+
+async def handle_mover(request, cog):
+    vc, guild = _sala(request)
+    return cola_web.mover(cog, vc, guild, _parametro(request, "id"), _numero(request, "puesto"))
+
+
+async def handle_pasar(request, cog):
+    vc, guild = _sala(request)
+    return cola_web.pasar(cog, vc, guild, _parametro(request, "id"))
+
+
+async def handle_pausa(request, cog):
+    vc, guild = _sala(request)
+    return await cola_web.pausar(cog, vc, guild, _parametro(request, "activo", ("0", "1")) == "1")
+
+
+async def handle_saltar(request, cog):
+    vc, _ = _sala(request)
+    return await cola_web.saltar(vc, _parametro(request, "pista"))
+
+
+async def handle_canales(request, cog):
+    return cola_web.canales(request.app["bot"])
+
+
+async def handle_entrar(request, cog):
+    guild = _guild_pedido(request, _numero(request, "servidor"))
+    canal_id = _numero(request, "canal")
+    canal = next((c for c in guild.voice_channels if c.id == canal_id), None)
+    if canal is None:
+        raise cola_web.ErrorWeb(404, "No conozco ese canal de voz.")
+    return await cola_web.entrar(request.app["cola_web"], cog, guild, canal)
+
+
 def _anfitriones_locales(puerto: int) -> frozenset[str]:
     return frozenset(f"{nombre}:{puerto}" for nombre in ("127.0.0.1", "localhost", "[::1]"))
 
@@ -475,6 +592,7 @@ def crear_app(bot, apagar: asyncio.Event, puerto: int) -> web.Application:
     app["apagar"] = apagar
     app["arranque"] = time.monotonic()
     app["letras"] = lyrics.Letras()
+    app["cola_web"] = cola_web.Cache()
     app.add_routes([
         web.get("/", handle_pagina),
         web.get("/api/log", handle_log),
@@ -494,6 +612,16 @@ def crear_app(bot, apagar: asyncio.Event, puerto: int) -> web.Application:
         web.post("/api/guionista", handle_guionista),
         web.post("/api/refresh_news", handle_refresh),
         web.post("/api/stop", handle_stop),
+        web.get("/api/cola", _web(handle_cola)),
+        web.post("/api/cola", _web(handle_agregar)),
+        web.post("/api/cola/quitar", _web(handle_quitar)),
+        web.post("/api/cola/mover", _web(handle_mover)),
+        web.post("/api/radio/pasar", _web(handle_pasar)),
+        web.post("/api/buscar", _web(handle_buscar)),
+        web.post("/api/pausa", _web(handle_pausa)),
+        web.post("/api/saltar", _web(handle_saltar)),
+        web.get("/api/canales", _web(handle_canales)),
+        web.post("/api/entrar", _web(handle_entrar)),
     ])
     return app
 

@@ -64,6 +64,18 @@ PREFIX = os.getenv("PREFIX", "!")
 # tiene la variable en su `.env` no debe notar ningún cambio. Con entradas, el bot
 # se va de los servidores nuevos que no estén y en los demás ignora los comandos.
 SERVIDORES_PERMITIDOS, SERVIDORES_INVALIDOS = _lista_de_ids("SERVIDORES_PERMITIDOS")
+
+
+def servidor_permitido(guild_id: int | None, permitidos: frozenset[int]) -> bool:
+    """¿Puede este servidor usar el bot? Lista vacía = cualquiera.
+
+    Sin servidor (`None`, un mensaje directo) siempre pasa: no hay a quién
+    restringir, y de lo que se pueda hacer por privado ya se encarga cada comando
+    (la música lo rechaza en `cog_check`).
+    """
+    return guild_id is None or not permitidos or guild_id in permitidos
+
+
 # Canal fijo del panel de botones, uno por servidor; sin él, el panel sale donde se
 # usó el último comando. La letra en vivo y los avisos siguen al canal del comando.
 CANALES_PANEL, CANALES_PANEL_INVALIDOS = _lista_de_ids("CANAL_PANEL")
@@ -147,6 +159,9 @@ QUEUE_LIMIT = _entero("QUEUE_LIMIT", 500)
 # Cuántos temas se toman de una playlist de una sola vez. Las listas "mix" y
 # "radio" de YouTube son infinitas por diseño.
 PLAYLIST_LIMIT = _entero("PLAYLIST_LIMIT", 100)
+
+# Quién figura en lo pedido desde el panel web; no es una persona, así que el DJ no lo nombra.
+PEDIDO_DEL_PANEL = "Panel web"
 
 # --- Autoplay ----------------------------------------------------------------
 # Cuando se vacía la cola, seguir solo con temas parecidos al último. Es la

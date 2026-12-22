@@ -84,7 +84,7 @@ El prefijo por defecto es `!` (cámbialo con `PREFIX`) y `!help` lista los coman
 | `!dj`, `!dj on\|off`, `!dj vol [0-200]` | El DJ habla en el próximo corte; se enciende o apaga; volumen de su voz |
 | `!panel`, `!refresh` | Vuelve a publicar el panel de botones; renueva los titulares del DJ |
 
-El **panel de botones** que acompaña a cada tema tiene pausa, salto, parar, repetición, mezcla, volumen, cola, 🎙️ (DJ), 🎤 (letra en vivo), 🔮 (autoplay) y 📻 (radio). El **panel web** está en <http://127.0.0.1:9876/> mientras el bot esté arriba: muestra el estado, la letra, el log y los titulares, y deja elegir la voz del DJ, el filtro de radio y el guionista. La API escucha solo en `127.0.0.1` y no tiene autenticación: no la expongas a la red. Si los `/` no aparecen, reinvita al bot con el permiso `applications.commands`.
+El **panel de botones** que acompaña a cada tema tiene pausa, salto, parar, repetición, mezcla, volumen, cola, 🎙️ (DJ), 🎤 (letra en vivo), 🔮 (autoplay) y 📻 (radio). El **panel web** está en <http://127.0.0.1:9876/> mientras el bot esté arriba: muestra el estado, la letra, el log y los titulares; deja buscar música (tecla `/`), elegir qué suena después, ordenar la cola, pausar, saltar y meter al bot en un canal de voz, y también elegir la voz del DJ, el filtro de radio y el guionista. La API escucha solo en `127.0.0.1` y no tiene autenticación: no la expongas a la red. Si los `/` no aparecen, reinvita al bot con el permiso `applications.commands`.
 
 ## Arranque diario
 

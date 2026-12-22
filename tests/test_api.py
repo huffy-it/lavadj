@@ -70,7 +70,7 @@ def pista(titulo="Never Gonna Give You Up", autor="Rick Astley - Topic", id="dQw
 def sala(actual=None, posicion=0, pausado=False, id=SNOWFLAKE, nombre="Servidor"):
     """Un servidor con su voice_client de mentira; sin `actual` no suena nada."""
     vc = SimpleNamespace(
-        current=actual, playing=actual is not None, paused=pausado, position=posicion, queue=[1, 2],
+        current=actual, playing=actual is not None, paused=pausado, position=posicion, queue=[SimpleNamespace(), SimpleNamespace()],
         channel=SimpleNamespace(name="General"),
     )
     guild = SimpleNamespace(id=id, name=nombre, voice_client=vc)
@@ -122,6 +122,8 @@ async def test_el_estado_de_voz_trae_la_posicion_el_id_y_la_pista():
         "id": str(SNOWFLAKE), "servidor": "Servidor", "canal": "General", "sonando": True,
         "cancion": "Never Gonna Give You Up", "en_cola": 2,
         "posicion_ms": 65_000, "pausado": False, "duracion_ms": 213_000, "pista": "dQw4w9WgXcQ", "dj": False,
+        "autor": "Rick Astley - Topic", "pedido_por": None, "preparando": False, "preparando_titulo": None,
+        "cola_version": voz["cola_version"],
     }
     assert json.dumps(voz)
     assert cuerpo(await llamar("handle_status", "GET", "/api/status", bot))["voz"] == [voz]

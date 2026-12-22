@@ -52,12 +52,13 @@ en Linux, `LAVALINK_MEMORY` y `LAVALINK_CPUS`.
 | `core/config.py` | Toda la configuración (`.env` y constantes); `.env.example` es su plantilla |
 | `core/estacion.py` | El estado de un servidor en un solo objeto (`Estacion`); `teardown` lo tira entero |
 | `core/reintentos.py` | Política de reintentos de una pista caída: función pura, el cog aplica la decisión (2 reintentos por pista; 3 caídas seguidas paran la cola y `!play` la retoma) |
-| `core/locutor.py` | El DJ frente al player: sus wavs se vuelven pistas al frente de la cola |
+| `core/locutor.py` | El DJ frente al player: sus wavs se vuelven pistas al frente de la cola. Cada corte guarda en `presenta` su canción y `descartar_huerfanos` borra los que ya no van justo antes de ella |
 | `core/cola_spotify.py` | Carga de una lista de Spotify: busca cada nombre en YouTube y lo encola por lotes |
 | `core/controller.py` | Estado de reproducción y colas (pausa, salto, loop, mezcla, volumen 0-100) |
 | `core/messages.py`, `logging_setup.py` | Trocea mensajes al tope de Discord; configuración del log (`logs/bot.log`) |
 | `core/api.py` | API HTTP en `:9876` que consumen los paneles; también sirve el panel web en `/` (ver "API HTTP de los paneles") |
-| `core/static/panel.html` | Panel web (multiplataforma) |
+| `core/static/panel.html` | Panel web (multiplataforma): estado, letra, buscador (`/` o Ctrl+K), cola y radio, y controles del DJ |
+| `core/cola_web.py` | Lo que el panel web hace con la cola: buscar, agregar, quitar, mover, pasar de la radio, pausar, saltar y entrar a voz; `core/api.py` solo lee parámetros. Cada tema se identifica por `web_id`, nunca por posición ni con `==` (`Playable.__eq__` confunde duplicados), y cada cambio va sin `await` entre leer la cola y tocarla. La página elige con una clave temporal de `Cache`: ninguna dirección suya llega a Lavalink salvo un video de YouTube rearmado desde su id |
 | `core/panel.py` | Panel de botones de Discord que acompaña a la canción. Sale en el canal de `CANAL_PANEL` si lo hay y el bot puede escribir; si no, en el del último comando (la letra en vivo y los avisos van siempre a este). Los botones muestran su estado (pausa, loop, autoplay, letra) y sobreviven a un reinicio: `custom_id` fijos y una `PlayerPanel` registrada con `bot.add_view` atiende también a los paneles de antes |
 | `core/resolver.py` | El audio de YouTube: `Resolver` (una instancia compartida, `bot.resolver`) saca la URL con yt-dlp, la precarga, cambia de cliente y actualiza yt-dlp; `ResolvingPlayer` lo engancha a `play()` (ver "Audio de YouTube") |
 | `core/sponsorblock.py` | Partes de un videoclip que no son música (`music_offtopic`) por la API pública de SponsorBlock con k-anonimato, con caché. La intro se salta arrancando en su final (`ResolvingPlayer.play`); las del medio las vigila el cog con `seek` o skip. Si falla o está apagado (`SPONSORBLOCK`), el tema suena entero |
@@ -305,7 +306,19 @@ sea `127.0.0.1`, `localhost` o `[::1]` con su puerto (DNS rebinding) y los POST 
 | `/api/guionista` | GET/POST | Guionista en uso, cuáles están disponibles y su modelo; con POST lo cambia y guarda la elección (`?nombre=frases\|claude\|ollama`) |
 | `/api/refresh_news` | POST | Rebaja los titulares ahora mismo |
 | `/api/radio` | POST | Rearma el autoplay desde lo que suena (`?servidor=<id>`; sin él, el primero que suene): `cog.poner_radio` y `{"ok", "aviso"}`; 503 sin cog, 409 si no suena nada |
+| `/api/cola` | GET | La cola y hasta 12 temas de la radio, cada uno con su `id`; sin los cortes del DJ. `/api/status` trae `cola_version`: el panel la pide de nuevo solo si cambia |
+| `/api/buscar` | POST | Hasta 10 resultados de YouTube Music, cada uno con una clave `resultado` que dura 10 min (`?q=`, texto o dirección de un video de YouTube; listas y Spotify dan 422). Es POST para que `proteger` revise el `Origin` |
+| `/api/cola` | POST | Agrega un resultado (`?resultado=` y `donde=siguiente\|final` o `puesto=<n>`; `radio=0` para no rearmar la radio); 410 si la clave venció, 409 con la cola llena |
+| `/api/cola/quitar`, `/api/cola/mover` | POST | Saca un tema (`?id=`) o lo cambia de puesto (`?id=&puesto=<n>`) |
+| `/api/radio/pasar` | POST | Pasa un tema de la radio al frente de la cola (`?id=`) |
+| `/api/pausa`, `/api/saltar` | POST | Pausa o reanuda (`?activo=1\|0`); salta el tema que se está viendo (`?pista=`; 409 si ya cambió) |
+| `/api/canales` | GET | Canales de voz de los servidores permitidos, con cuánta gente hay y si el bot puede entrar |
+| `/api/entrar` | POST | Conecta el bot a un canal de voz (`?servidor=&canal=`) |
 | `/api/stop` | POST | Cierre limpio del bot (`?motivo=`). Con `?todo=1`, después de cerrar baja también Lavalink con el script de cada sistema (`lavalink.ps1 stop` / `start-lavalink.sh stop`, plazo de 30 s; un fallo solo deja un aviso en el log). Sin `todo` Lavalink sigue arriba: es lo que usan `probar-que-suena.py --cortar-bot` y los scripts |
+
+Las rutas de la cola aceptan `?servidor=<id>` (sin él, el primero en un canal de voz), dan 409 si el bot no está
+en voz y comprueban `SERVIDORES_PERMITIDOS`, porque la API no pasa por el check global de los comandos. Lo pedido
+ahí figura como «Panel web» (`config.PEDIDO_DEL_PANEL`), que el DJ no nombra.
 
 ## Arranque diario
 

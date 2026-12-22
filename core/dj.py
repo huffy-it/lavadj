@@ -269,6 +269,8 @@ class DJ:
         if title and " - " in title:
             artist = title.split(" - ", 1)[0].strip()
         pidio = str(getattr(track, "requester", None) or "").strip()
+        if pidio == config.PEDIDO_DEL_PANEL:
+            pidio = ""
 
         try:
             raw, names_track, kind = await self.build_text(title, artist, session, pidio)

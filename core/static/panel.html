@@ -21,10 +21,10 @@
   .mono { font-family:var(--mono); font-variant-numeric:tabular-nums; }
   .lbl,.control-label,.pais,.lyrics-foot,.letra summary h2 { font:500 11px/1.4 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--mut); }
   button { display:inline-flex; align-items:center; justify-content:center; gap:8px; max-width:100%; padding:9px 14px; border:1px solid var(--line2); border-radius:2px; background:transparent; cursor:pointer; font:500 12px/1.4 var(--mono); letter-spacing:.08em; text-transform:uppercase; overflow-wrap:anywhere; }
-  button:hover:not(:disabled) { border-color:var(--fg); }
-  button:active:not(:disabled) { background:var(--bg2); }
-  button:disabled { opacity:.4; cursor:not-allowed; }
-  :is(button,summary,input,select):focus-visible { outline:2px solid var(--acc); outline-offset:3px; }
+  button:hover:not(:disabled,[aria-disabled=true]) { border-color:var(--fg); }
+  button:active:not(:disabled,[aria-disabled=true]) { background:var(--bg2); }
+  button:disabled,button[aria-disabled=true] { opacity:.4; cursor:not-allowed; }
+  :is(button,summary,input,select,[tabindex]):focus-visible { outline:2px solid var(--acc); outline-offset:3px; }
   select { appearance:none; width:100%; min-width:0; padding:9px 34px 9px 11px; border:1px solid var(--line2); border-radius:2px; background:var(--bg2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238e8c83' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 12px center/10px; font-size:14px; cursor:pointer; }
   select:disabled { opacity:.5; cursor:not-allowed; }
   .mast { display:flex; align-items:center; justify-content:space-between; gap:24px; min-height:76px; border-bottom:1px solid var(--line); }
@@ -41,14 +41,18 @@
   @keyframes lamp { 50% { opacity:.55; } }
   .strip { display:flex; flex-wrap:wrap; align-items:center; gap:10px 24px; padding:13px 0; border-bottom:1px solid var(--line); font:12px/1.5 var(--mono); }
   #canal { min-width:0; overflow-wrap:anywhere; }
-  .station-status { margin-left:auto; }
-  #elegirServidor { display:flex; align-items:center; gap:10px; margin-left:auto; max-width:100%; }
+  #abrir { justify-content:flex-start; flex:0 1 340px; margin-left:auto; min-width:0; text-transform:none; letter-spacing:.02em; border-color:var(--acc); }
+  #abrir span { margin-right:auto; }
+  kbd { font:11px var(--mono); padding:0 5px; border:1px solid var(--line2); color:var(--mut); }
+  #elegirServidor { display:flex; align-items:center; gap:10px; max-width:100%; }
   #selectorServidor { max-width:280px; font:12px var(--mono); padding-top:5px; padding-bottom:5px; }
   .banner { margin-top:20px; padding:14px 16px; border:1px solid var(--line2); background:var(--bg2); font-size:14px; overflow-wrap:anywhere; }
   .banner strong { display:block; margin-bottom:2px; font:600 11px/1.6 var(--mono); letter-spacing:.12em; text-transform:uppercase; }
   .stage { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr); border-bottom:1px solid var(--line); }
   .now { display:flex; flex-direction:column; padding:48px 48px 40px 0; border-right:1px solid var(--line); min-width:0; }
   #cancion { margin:22px 0 14px; font-size:clamp(40px,5.4vw,76px); font-weight:600; font-stretch:semi-condensed; line-height:1.02; letter-spacing:-.025em; overflow-wrap:anywhere; text-wrap:balance; }
+  #autor { margin-bottom:6px; overflow-wrap:anywhere; }
+  #autor:empty { display:none; }
   .queue { color:var(--mut); font:12px/1.5 var(--mono); }
   #progreso { height:2px; background:var(--line2); }
   .now-foot { margin-top:auto; padding-top:56px; }
@@ -129,6 +133,49 @@
   #titulares li.leido>span { text-decoration:line-through; text-decoration-color:var(--line2); }
   #titularesVacios,#noticiasError { margin:0; padding:14px 0; }
   #noticiasError:empty { display:none; }
+  .dos { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:36px 48px; }
+  .dos section { min-width:0; }
+  .dos ol,.dos ul { list-style:none; margin:0; padding:0; }
+  .cab { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:6px 16px; padding-bottom:12px; border-bottom:1px solid var(--line2); }
+  .cab h2 { font:600 11px/1.4 var(--mono); letter-spacing:.12em; text-transform:uppercase; }
+  #semilla { overflow-wrap:anywhere; min-width:0; }
+  .item { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .num { width:22px; color:var(--dim); font:12px var(--mono); }
+  .txt { flex:1 1 180px; min-width:0; overflow-wrap:anywhere; }
+  .txt b { display:block; font-weight:600; font-size:16px; line-height:1.3; }
+  .txt small { display:block; }
+  .acciones { display:flex; flex-wrap:wrap; gap:6px; margin-left:auto; }
+  .item button,.fila button,.canales button,.nota button,#consulta,#cerrarPaleta,#fab,#pausa,#saltar,#radio,#abrir { min-height:44px; }
+  .ico { min-width:44px; padding:8px; }
+  .vacio { padding:18px 0; color:var(--mut); }
+  .nota { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; font-size:14px; overflow-wrap:anywhere; }
+  #notaFuera:not(:empty) { padding-top:14px; }
+  .linea { height:2px; background:var(--line); flex-shrink:0; }
+  .espera { position:relative; overflow:hidden; }
+  .espera::after { content:''; position:absolute; inset:0 auto 0 0; width:30%; background:var(--acc); animation:corre 1.2s ease-in-out infinite; }
+  @keyframes corre { from { transform:translateX(-100%); } to { transform:translateX(340%); } }
+  #fab { display:none; }
+  dialog { width:min(720px,calc(100% - 32px)); max-width:none; max-height:min(640px,calc(100dvh - 96px)); margin:8vh auto auto; padding:0; border:1px solid var(--line2); border-radius:2px; background:var(--bg); color:var(--fg); overflow:hidden; }
+  dialog[open] { display:flex; flex-direction:column; }
+  dialog::backdrop { background:rgb(0 0 0 / .6); }
+  .campo { display:flex; gap:8px; padding:12px; }
+  #consulta { flex:1; width:100%; min-width:0; padding:9px 13px; border:1px solid var(--line2); border-radius:2px; background:var(--bg2); font-size:16px; }
+  #consulta::placeholder { color:var(--mut); }
+  .cuerpo { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+  #avisoPaleta,#salaPaleta,#msgBusqueda { padding:10px 16px; border-bottom:1px solid var(--line); font-size:14px; overflow-wrap:anywhere; }
+  #avisoPaleta:empty,#salaPaleta:empty,#msgBusqueda:empty { display:none; }
+  .canales { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .canales button { text-transform:none; }
+  .fila { display:flex; align-items:center; gap:12px; padding:9px 14px 9px 13px; border-bottom:1px solid var(--line); border-left:3px solid transparent; }
+  .fila[aria-selected=true] { background:var(--bg2); border-left-color:var(--acc); }
+  .fila>[role=gridcell]:first-child { flex:1; min-width:0; }
+  .fila button { padding:8px 10px; font-size:11px; }
+  .fila button.principal { border-color:var(--acc); color:var(--acc); }
+  .marca { display:block; font:11px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ok); }
+  .marca:empty { display:none; }
+  .corta { display:none; }
+  #notaDlg:not(:empty) { padding:10px 16px; border-top:1px solid var(--line2); }
+  .ayuda { margin:0; padding:8px 16px; border-top:1px solid var(--line); font:11px/1.8 var(--mono); color:var(--mut); }
   .footer { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; margin-top:48px; padding-top:16px; border-top:1px solid var(--line); }
   .diagnostics { flex:1; min-width:0; font-size:13px; color:var(--mut); }
   .diagnostics>summary { width:fit-content; cursor:pointer; padding:8px 0; list-style:none; font:500 11px/1.4 var(--mono); letter-spacing:.12em; text-transform:uppercase; }
@@ -144,10 +191,11 @@
   #voz { overflow-wrap:anywhere; }
   #log { margin:0; padding:14px; max-height:300px; overflow-y:auto; overflow-wrap:anywhere; white-space:pre-wrap; border:1px solid var(--line); background:var(--bg2); color:var(--mut); font:11px/1.8 var(--mono); scrollbar-width:thin; }
   .power { text-align:right; max-width:320px; flex-shrink:0; }
-  @media(max-width:860px) { main { padding:0 20px 28px; } .stage { grid-template-columns:1fr; } .now { padding:36px 0 32px; border-right:0; border-bottom:1px solid var(--line); } .now-foot { padding-top:36px; } .lyrics-panel { padding:32px 0 20px; } #letraCaja { min-height:200px; max-height:360px; font-size:21px; } .cells { grid-template-columns:1fr; } #titulares { grid-template-columns:1fr; } .station-status { margin-left:0; } }
-  @media(max-width:460px) { main { padding:0 14px 24px; } .mast { gap:12px; } #usuario { display:none; } .brand-name { font-size:19px; } #cancion { font-size:38px; } #elegirServidor { width:100%; margin:0; } #selectorServidor { flex:1; max-width:none; } .cell { padding:18px; } .voice-picker>summary,.voice-list { padding-left:18px; padding-right:18px; } .footer { flex-wrap:wrap; } .diagnostics { flex-basis:100%; } .power { text-align:left; } .row { flex-wrap:wrap; gap:2px; } .row span:last-child { text-align:left; } }
+  @media(max-width:860px) { main { padding:0 20px 28px; } .stage { grid-template-columns:1fr; } .now { padding:36px 0 32px; border-right:0; border-bottom:1px solid var(--line); } .now-foot { padding-top:36px; } .lyrics-panel { padding:32px 0 20px; } #letraCaja { min-height:200px; max-height:360px; font-size:21px; } .cells { grid-template-columns:1fr; } #titulares { grid-template-columns:1fr; } .dos { grid-template-columns:minmax(0,1fr); } }
+  @media(max-width:460px) { main { padding:0 14px 24px; } .mast { gap:12px; } #usuario { display:none; } .brand-name { font-size:19px; } #cancion { font-size:38px; } #elegirServidor { width:100%; } #selectorServidor { flex:1; max-width:none; } .cell { padding:18px; } .voice-picker>summary,.voice-list { padding-left:18px; padding-right:18px; } .footer { flex-wrap:wrap; } .diagnostics { flex-basis:100%; } .power { text-align:left; } .row { flex-wrap:wrap; gap:2px; } .row span:last-child { text-align:left; } }
   @media(pointer:coarse) { button,select,summary { min-height:44px; } #vol { height:44px; } .filter { min-height:52px; } select { font-size:16px!important; } }
-  @media(prefers-reduced-motion:reduce) { #letraCaja.sync p,#filtro::before { transition:none; } .dot.ok { animation:none; } }
+  @media(max-width:600px) { main { padding-bottom:96px; } #abrir,.ayuda { display:none; } #fab { display:inline-flex; position:fixed; z-index:10; right:14px; bottom:calc(14px + env(safe-area-inset-bottom)); min-height:52px; padding:12px 20px; border-color:var(--acc); color:var(--acc); background:var(--bg); } dialog { width:100%; height:100dvh; max-height:100dvh; margin:0; border:0; } .fila { flex-wrap:wrap; gap:6px 8px; } .fila>[role=gridcell]:first-child { flex-basis:100%; } .larga { display:none; } .corta { display:inline; } }
+  @media(prefers-reduced-motion:reduce) { #letraCaja.sync p,#filtro::before { transition:none; } .dot.ok { animation:none; } .espera::after { animation:none; width:100%; opacity:.5; } }
 </style>
 </head>
 <body>
@@ -156,24 +204,30 @@
     <div class="brand"><span class="brand-name">LavaDJ</span><span class="lbl">Cabina de radio</span></div>
     <div class="mast-right"><span id="usuario" class="mono">Conectando…</span><span class="onair"><span id="luz" class="dot"></span><span id="conexion">Conectando</span></span></div>
   </header>
-  <div class="strip"><span id="canal">Esperando al bot…</span><div id="elegirServidor" hidden><label for="selectorServidor" class="lbl">Servidor</label><select id="selectorServidor" aria-label="Servidor de la cabina"></select></div><span class="station-status lbl">Control local</span></div>
+  <div class="strip"><span id="canal">Esperando al bot…</span><button id="abrir" type="button" aria-haspopup="dialog" aria-keyshortcuts="/ Control+K" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg><span>Buscar música</span><kbd>/</kbd><kbd>Ctrl K</kbd></button><div id="elegirServidor" hidden><label for="selectorServidor" class="lbl">Servidor</label><select id="selectorServidor" aria-label="Servidor de la cabina"></select></div><span class="station-status lbl">Control local</span></div>
   <div id="desconectado" class="banner" role="status" hidden><strong>Sin conexión con el bot</strong>Abre el acceso directo de LavaDJ para iniciar la radio. El panel se reconectará automáticamente.</div>
   <div id="apagado" class="banner" role="status" hidden><strong>Todo apagado: el bot y Lavalink</strong>Para volver a arrancar, abre el acceso directo de LavaDJ.</div>
   <div class="stage">
     <section class="now" aria-label="Canción en reproducción">
       <p id="estadoPista" class="lbl">Esperando</p>
       <h1 id="cancion">Conectando con tu radio…</h1>
+      <p id="autor" class="small"></p>
       <p class="queue"><span id="cola">Esperando la cola</span></p>
       <div class="now-foot">
         <div id="progreso" role="progressbar" aria-label="Posición de la canción" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progresoBarra"></div></div>
         <div class="times mono"><span id="posicion">—:—</span><span id="duracion">—:—</span></div>
-        <div class="radio-actions"><button id="radio" type="button" disabled>Radio de este tema</button><span id="radioAviso" role="status" aria-live="polite"></span></div>
+        <div class="radio-actions"><button id="pausa" type="button" aria-disabled="true">Pausa</button><button id="saltar" type="button" aria-disabled="true">Saltar</button><button id="radio" type="button" disabled>Radio de este tema</button><span id="radioAviso" role="status" aria-live="polite"></span></div>
       </div>
     </section>
     <section class="lyrics-panel" aria-label="Letra de la canción">
       <details id="letraDet" class="letra" open><summary><h2>Letra</h2></summary><small id="letraTit"></small><div id="letraCaja"><p>La letra aparecerá cuando empiece una canción.</p></div></details>
       <p id="sincronizacion" class="lyrics-foot">Esperando una canción</p>
     </section>
+  </div>
+  <div id="notaFuera" class="nota" role="status" aria-live="polite"></div>
+  <div class="block dos">
+    <section aria-labelledby="hCola"><div class="cab"><h2 id="hCola" tabindex="-1">A continuación</h2><span id="nCola" class="lbl"></span></div><ol id="listaCola"><li class="vacio">Esperando al bot…</li></ol></section>
+    <section aria-labelledby="hRadio"><div class="cab"><h2 id="hRadio" tabindex="-1">De la radio</h2><span id="semilla" class="small"></span></div><div id="lineaRadio" class="linea"></div><ul id="listaRadio"></ul></section>
   </div>
   <section class="block" aria-label="Controles del DJ">
     <div class="block-head"><h2>Voz del DJ</h2><span id="vozResumen">Cargando…</span></div>
@@ -201,17 +255,25 @@
     <div class="power"><button id="parar" type="button" class="bad">Apagar todo</button><div id="pararError" class="err" role="status"></div></div>
   </footer>
 </main>
+<button id="fab" type="button" aria-haspopup="dialog" disabled>Buscar música</button>
+<dialog id="paleta" aria-label="Buscar música">
+  <div class="campo"><input id="consulta" type="search" role="combobox" aria-label="Canción o artista" aria-controls="resultados" aria-haspopup="grid" aria-expanded="true" aria-autocomplete="list" autocomplete="off" enterkeyhint="search" placeholder="Canción o artista" maxlength="200" autofocus><button id="cerrarPaleta" type="button" aria-label="Cerrar la búsqueda">Cerrar</button></div>
+  <div id="lineaBusqueda" class="linea"></div>
+  <div class="cuerpo"><div id="avisoPaleta" role="status"></div><div id="salaPaleta"></div><div id="msgBusqueda" role="status"></div><div id="resultados" role="grid" aria-label="Resultados"></div></div>
+  <div id="notaDlg" class="nota" role="status" aria-live="polite"></div>
+  <p class="ayuda">↑↓ elegir · Enter: suena después · Shift+Enter: al final · Esc: cerrar</p>
+</dialog>
 
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const dur = s => s < 60 ? s + ' s' : s < 3600 ? Math.floor(s / 60) + ' min' : Math.floor(s / 3600) + ' h ' + Math.floor(s % 3600 / 60) + ' min';
 const reloj = ms => { const s = Math.max(0, Math.floor((Number(ms) || 0) / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-async function api(ruta, opts = {}) {
-  const controller = new AbortController(), limite = setTimeout(() => controller.abort(), 12000);
+async function api(ruta, opts = {}, plazo = 12000) {
+  const controller = new AbortController(), limite = setTimeout(() => controller.abort(), plazo);
   try {
     const respuesta = await fetch('/api/' + ruta, {...opts, signal:controller.signal}), datos = await respuesta.json().catch(() => ({}));
-    if (!respuesta.ok) throw new Error(datos.error || datos.aviso || 'No pude completar la solicitud.');
+    if (!respuesta.ok) throw Object.assign(new Error(datos.error || datos.aviso || 'No pude completar la solicitud.'), {status:respuesta.status});
     return datos;
   } catch (error) {
     if (error.name === 'AbortError') throw new Error('La solicitud tardó demasiado. Inténtalo de nuevo.');
@@ -223,7 +285,13 @@ let conectado = false, actualizando = false, apagando = false, apagadoConfirmado
 let moviendo = false, guardandoVolumen = false, cargandoVolumen = false, volumenListo = false, revisionVolumen = 0;
 let refrescando = false, cargandoNoticias = false, revisionNoticias = 0, cargandoLog = false;
 let pidiendoRadio = false, avisoRadio = null, armado = null, servidorElegido = null, ultimoEstado = null, vistaServidores = '';
-let sala = null, anclaPista = null;
+let sala = null, anclaPista = null, repetirEstado = false;
+// foto es la cola del servidor destino; entrado cubre el hueco entre /api/entrar y el siguiente sondeo.
+let foto = null, errorCola = '', revisionCola = 0, cargandoCola = false, ocupado = false, entrado = null, deshacerUltimo = null;
+let esperaBusqueda = null, versionBusqueda = 0, mostrada = null, resultados = [], filaActiva = -1, origenPaleta = null;
+let canales = null, errorCanales = '', cargandoCanales = false, entrando = false, pendiente = null, vistaSala = '';
+const pedidos = new Map(), dlg = $('paleta'), campoQ = $('consulta'), filas = $('resultados');
+const TITULO = document.title;
 const CALIDAD = {x_low:'muy baja', low:'baja', medium:'media', high:'alta'};
 let datosVoces = null, vistaVoces = '', escuchando = null, sondeoVoces = null, tiempoMuestra = null;
 let cargandoVoces = false, vozPendiente = false, filtroPendiente = false, revisionVoces = 0;
@@ -241,8 +309,8 @@ function habilitarControles() {
   $('filtro').disabled = !listo || !datosVoces || filtroPendiente || vozPendiente;
   $('guionistas').disabled = !listo || !datosGuionista || guionistaPendiente;
   $('refrescar').disabled = !listo || refrescando; $('parar').disabled = !listo;
-  $('radio').disabled = !listo || pidiendoRadio || !sala || !sala.sonando || sala.dj;
-  $('selectorServidor').disabled = !conectado; pintarVoces();
+  $('radio').disabled = !listo || pidiendoRadio || !sala || !sala.sonando || sala.dj || !!sala.preparando;
+  $('selectorServidor').disabled = !conectado; pintarVoces(); marcarBotones();
 }
 function posicionDe(anclaje) {
   if (!anclaje) return 0;
@@ -250,7 +318,10 @@ function posicionDe(anclaje) {
   return Math.max(0, anclaje.largo ? Math.min(pos, anclaje.largo) : pos);
 }
 function sinConexion() {
-  conectado = false; versionLetra++; pedida = null;
+  conectado = false; versionLetra++; pedida = null; revisionCola++; versionBusqueda++; clearTimeout(esperaBusqueda);
+  if (foto) foto.version = null;
+  document.title = TITULO; $('progreso').classList.remove('espera'); $('lineaRadio').className = 'linea';
+  if ($('lineaBusqueda').classList.contains('espera')) { $('lineaBusqueda').className = 'linea'; mostrada = null; $('msgBusqueda').textContent = ''; }
   if (anclaPista) anclaPista = {...anclaPista, pos:posicionDe(anclaPista), pausado:true};
   if (ancla) ancla = {...ancla, pos:posicionDe(ancla), pausado:true};
   if (apagando) apagadoConfirmado = true;
@@ -280,20 +351,27 @@ function elegirSala(voz) {
     versionLetra++; pedida = null; ancla = null; letra = {pista:null, servidor:null, sync:false, lineas:[]};
     $('radioAviso').textContent = ''; avisoLetra('Esperando una canción.');
   } else if (claveSala(anterior) !== claveSala(sala)) $('radioAviso').textContent = '';
-  $('estadoPista').textContent = !sala ? 'En espera' : sala.dj ? 'Habla el DJ' : sala.pausado ? 'En pausa' : sala.sonando ? 'Sonando' : 'En espera';
-  $('cancion').textContent = sala?.dj ? 'El DJ está al aire' : sala?.cancion || 'La próxima canción te espera';
-  $('canal').textContent = sala ? sala.servidor + ' · ' + (sala.canal || 'Sin canal de voz') : 'Conecta el bot a un canal de voz desde Discord.';
+  if (entrado && (voz.some(v => String(v.id) === entrado.servidor) || Date.now() > entrado.hasta)) entrado = null;
+  const preparando = !!sala?.preparando, hayTema = !!sala && !sala.dj && !preparando && (sala.sonando || sala.pausado);
+  $('estadoPista').textContent = !sala ? 'En espera' : preparando ? 'Preparando el audio… puede tardar unos segundos' : sala.dj ? 'Habla el DJ' : sala.pausado ? 'En pausa' : sala.sonando ? 'Sonando' : 'En espera';
+  $('cancion').textContent = !sala ? 'El bot está fuera de voz' : (preparando && sala.preparando_titulo) || (sala.dj ? 'El DJ está al aire' : sala.cancion || 'La próxima canción te espera');
+  $('autor').textContent = !sala ? 'Busca un tema y elige el canal al añadirlo.' : hayTema ? [sala.autor, sala.pedido_por ? 'pidió ' + sala.pedido_por : 'de la radio'].filter(Boolean).join(' · ') : '';
+  $('canal').textContent = sala ? sala.servidor + ' · ' + (sala.canal || 'Sin canal de voz') : 'Sin canal de voz';
   $('cola').textContent = sala ? (Number(sala.en_cola) || 0) + ' en cola' : 'Sin canciones en cola';
-  anclaPista = sala ? {pos:Number(sala.posicion_ms) || 0, largo:Number(sala.duracion_ms) || 0, t:performance.now(), pausado:!sala.sonando || sala.pausado} : null;
+  $('pausa').textContent = sala?.pausado ? 'Reanudar' : 'Pausa';
+  $('progreso').classList.toggle('espera', preparando);
+  document.title = hayTema && sala.sonando && !sala.pausado && sala.cancion ? sala.cancion + ' · LavaDJ' : TITULO;
+  anclaPista = sala && !preparando ? {pos:Number(sala.posicion_ms) || 0, largo:Number(sala.duracion_ms) || 0, t:performance.now(), pausado:!sala.sonando || sala.pausado} : null;
   $('voz').innerHTML = voz.length ? voz.map(v => `<div class="row"><span>${esc(v.servidor)} · ${esc(v.canal || '')}</span><span>${v.pausado ? 'En pausa' : v.sonando ? 'Sonando' : 'En espera'} · ${Number(v.en_cola) || 0} en cola</span></div>`).join('') : 'Sin canales de voz conectados.';
-  seguirLetra(); pintarProgreso(); habilitarControles();
+  seguirCola(); seguirLetra(); pintarProgreso(); habilitarControles();
 }
 async function actualizar() {
-  if (actualizando) return;
+  if (actualizando) { repetirEstado = true; return; }
   actualizando = true;
   try {
-    let e;
+    let e; const revision = revisionCola;
     try { e = await api('status'); } catch (_) { sinConexion(); return; }
+    if (revision !== revisionCola) { repetirEstado = true; return; }
     conectado = true; ultimoEstado = e;
     if (apagadoConfirmado) { apagando = false; apagadoConfirmado = false; $('parar').textContent = 'Apagar todo'; }
     $('desconectado').hidden = true; $('apagado').hidden = true;
@@ -308,7 +386,7 @@ async function actualizar() {
     $('ytdlp').textContent = textoYtdlp; $('servidores').textContent = e.servidores || 0; elegirSala(e.voz || []);
     if (apagando) return;
     cargarVolumen(); if (!sondeoVoces) cargarVoces(); cargarNoticias(); cargarLog(); cargarGuionista();
-  } finally { actualizando = false; }
+  } finally { actualizando = false; if (repetirEstado) { repetirEstado = false; setTimeout(actualizar, 200); } }
 }
 $('selectorServidor').onchange = () => { servidorElegido = $('selectorServidor').value; if (ultimoEstado) elegirSala(ultimoEstado.voz || []); };
 async function cargarVolumen() {
@@ -366,7 +444,7 @@ $('parar').onclick = async () => {
   setTimeout(actualizar, 1500);
 };
 $('radio').onclick = async () => {
-  if (!operativo() || pidiendoRadio || !sala || !sala.sonando || sala.dj) return;
+  if (!operativo() || pidiendoRadio || !sala || !sala.sonando || sala.dj || sala.preparando) return;
   const solicitada = claveSala(sala), servidor = String(sala.id), t = $('radioAviso');
   pidiendoRadio = true; habilitarControles(); t.className = ''; t.textContent = 'Preparando la radio…'; clearTimeout(avisoRadio);
   try { const r = await api('radio?servidor=' + encodeURIComponent(servidor), {method:'POST'}); if (claveSala(sala) === solicitada && String(sala?.id) === servidor) { t.className = r.ok ? '' : 'err'; t.textContent = r.aviso || r.error || ''; } }
@@ -454,6 +532,269 @@ $('guionistas').onchange = async e => {
   catch (error) { $('guionistaError').textContent = error.message; }
   finally { guionistaPendiente = false; pintarGuionista(); habilitarControles(); }
 };
+const destino = () => sala ? String(sala.id) : entrado?.servidor || null;
+const q = encodeURIComponent;
+const hora = ms => new Date(Date.now() + ms).toLocaleTimeString('es', {hour:'2-digit', minute:'2-digit', hour12:false});
+const largoTema = t => t.vivo ? 'en vivo' : reloj(t.duracion_ms);
+const claveTema = t => t.video || t.titulo + '\n' + t.autor;
+const inhabilitar = (b, si) => b.setAttribute('aria-disabled', String(!!si));
+const inhabilitado = b => b.disabled || b.getAttribute('aria-disabled') === 'true';
+const ICONOS = {frente:'M5 4h14M12 20V9M7 13l5-5 5 5', subir:'M6 14l6-6 6 6', bajar:'M6 10l6 6 6-6', quitar:'M6 6l12 12M18 6L6 18'};
+const icono = d => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+function nota(texto, {deshacer = null, error = false, rebuscar = false} = {}) {
+  const lugar = $(dlg.open ? 'notaDlg' : 'notaFuera');
+  deshacerUltimo = deshacer; $('notaDlg').textContent = ''; $('notaFuera').textContent = '';
+  if (texto) lugar.innerHTML = `<span class="${error ? 'err' : ''}">${esc(texto)}</span>${deshacer ? '<button type="button" data-deshacer>Deshacer</button>' : ''}${rebuscar ? '<button type="button" data-rebuscar>Buscar otra vez</button>' : ''}`;
+}
+// Repinta una lista sin perder el foco del teclado.
+function repintar(el, html, titulo) {
+  if (el.pintado === html) return;
+  const b = el.contains(document.activeElement) ? document.activeElement : null, i = b ? [...el.children].indexOf(b.closest('li')) : -1, k = b?.closest('li')?.dataset.k;
+  el.pintado = html; el.innerHTML = html;
+  if (!b) return;
+  const fila = [...el.children].find(li => li.dataset.k === k) || el.children[Math.min(i, el.children.length - 1)];
+  (fila?.querySelector(`button[data-a="${b.dataset.a}"]`) || fila?.querySelector('button') || $(titulo)).focus();
+}
+function pintarCola() {
+  const f = foto, suena = !!sala && (sala.sonando || sala.pausado);
+  const vacio = !destino() ? 'El bot está fuera de voz.' : !f ? errorCola || 'Cargando la cola…' : `No hay temas pedidos. ${!suena ? 'Lo primero que pidas suena enseguida.' : f.autoplay ? 'Cuando termine este, sigue la radio.' : 'Busca música para elegir el siguiente.'}`;
+  const boton = (a, etiqueta) => `<button type="button" class="ico" data-a="${a}" aria-label="${esc(etiqueta)}">${icono(ICONOS[a])}</button>`;
+  repintar($('listaCola'), f?.cola.length ? f.cola.map((t, i) => `<li class="item" data-k="${esc(t.id)}"><span class="num">${i + 1}</span><span class="txt"><b>${esc(t.titulo)}</b><small>${esc([t.autor, largoTema(t), t.pedido_por ? 'pidió ' + t.pedido_por : ''].filter(Boolean).join(' · '))}<span data-hora></span></small></span><span class="acciones">${boton('frente', 'Mover al frente: ' + t.titulo)}${boton('subir', 'Subir: ' + t.titulo)}${boton('bajar', 'Bajar: ' + t.titulo)}${boton('quitar', 'Quitar de la cola: ' + t.titulo)}</span></li>`).join('') : `<li class="vacio">${esc(vacio)}</li>`, 'hCola');
+  repintar($('listaRadio'), f?.radio.length ? f.radio.map(t => `<li class="item" data-k="${esc(t.id)}"><span class="txt"><b>${esc(t.titulo)}</b><small>${esc(t.autor)} · ${esc(largoTema(t))}</small></span><span class="acciones"><button type="button" data-a="pasar" aria-label="Suena después: ${esc(t.titulo)}">Suena después</button></span></li>`).join('') : `<li class="vacio">${f && !f.autoplay ? 'El autoplay está apagado.' : 'La radio aparecerá cuando suene algo.'}</li>`, 'hRadio');
+  $('nCola').textContent = f ? f.cola.length + ' en cola' : '';
+  $('semilla').textContent = f?.armando_radio ? 'Rearmando la radio…' : f?.semilla ? 'A partir de «' + f.semilla + '»' : '';
+  $('lineaRadio').className = f?.armando_radio && operativo() ? 'linea espera' : 'linea';
+  pintarHoras(); if (dlg.open && campoQ.value.trim().length < 2) sugerir();
+  marcarBotones();
+}
+function pintarHoras() {
+  let falta = sala && (sala.sonando || sala.pausado) && anclaPista?.largo ? anclaPista.largo - posicionDe(anclaPista) : null;
+  $('listaCola').querySelectorAll('[data-hora]').forEach((el, i) => {
+    const t = foto?.cola[i];
+    if (!t || t.vivo || !t.duracion_ms) falta = null;
+    el.textContent = falta === null ? '' : ' · aprox. ' + hora(falta);
+    if (falta !== null) falta += t.duracion_ms;
+  });
+}
+function marcarBotones() {
+  const listo = operativo() && !ocupado, hay = !!sala && !sala.preparando && (sala.sonando || sala.pausado || sala.dj);
+  $('abrir').disabled = $('fab').disabled = !operativo();
+  inhabilitar($('pausa'), !listo || !hay); inhabilitar($('saltar'), !listo || !hay);
+  $('listaCola').querySelectorAll('button').forEach(b => {
+    const li = b.closest('li'), a = b.dataset.a;
+    inhabilitar(b, !listo || ((a === 'frente' || a === 'subir') && !li.previousElementSibling) || (a === 'bajar' && !li.nextElementSibling));
+  });
+  $('listaRadio').querySelectorAll('button').forEach(b => inhabilitar(b, !listo));
+  pintarPaleta();
+}
+function aplicarFoto(d) {
+  if (!d || String(d.servidor) !== destino()) return;
+  foto = d; errorCola = '';
+  if (sala) { sala.en_cola = d.cola.length; $('cola').textContent = d.cola.length + ' en cola'; }
+  pintarCola();
+}
+async function cargarCola() {
+  const servidor = destino(); if (!servidor || cargandoCola || ocupado || !operativo()) return;
+  cargandoCola = true; const version = revisionCola;
+  try { const d = await api('cola?servidor=' + q(servidor)); if (version === revisionCola) aplicarFoto(d); }
+  catch (error) { if (version === revisionCola && destino() === servidor && !foto) { errorCola = error.message; pintarCola(); } }
+  finally { cargandoCola = false; }
+}
+function seguirCola() {
+  const servidor = destino();
+  if (foto && String(foto.servidor) !== servidor) { foto = null; errorCola = ''; revisionCola++; nota(''); }
+  if (servidor) { canales = null; errorCanales = ''; }
+  else if (dlg.open && canales === null && !errorCanales) cargarCanales();
+  pintarCola();
+  if (servidor && (!foto || foto.armando_radio || (sala && foto.version !== sala.cola_version))) cargarCola();
+}
+async function accionCola(hacer) {
+  const servidor = destino(); if (!operativo() || ocupado || !servidor) return;
+  ocupado = true; revisionCola++; marcarBotones();
+  try { await hacer(servidor); }
+  catch (error) { nota(error.message, {error:true, rebuscar:error.status === 410}); if (error.status === 404 && foto) foto.version = null; }
+  finally { ocupado = false; marcarBotones(); if (foto && foto.version === null) cargarCola(); }
+}
+const enviar = async (ruta, servidor) => { const r = await api(ruta + (ruta.includes('?') ? '&' : '?') + 'servidor=' + q(servidor), {method:'POST'}); aplicarFoto(r.cola); return r; };
+// Deshacer quita el botón que tenía el foco: se lo lleva a un sitio estable.
+const revertir = (ruta, servidor) => () => accionCola(async () => { await enviar(ruta, servidor); nota('Deshecho.'); (dlg.open ? campoQ : $('hCola')).focus(); });
+const quitarTema = t => accionCola(async s => {
+  const r = await enviar('cola/quitar?id=' + q(t.id), s);
+  nota(r.aviso, {deshacer:revertir(`cola?resultado=${q(r.resultado)}&puesto=${q(r.puesto)}&radio=0`, s)});
+});
+const moverTema = (t, puesto) => accionCola(async s => {
+  const r = await enviar(`cola/mover?id=${q(t.id)}&puesto=${puesto}`, s);
+  nota(r.aviso, {deshacer:revertir(`cola/mover?id=${q(t.id)}&puesto=${q(r.puesto_anterior)}`, s)});
+});
+const pasarTema = t => accionCola(async s => { nota((await enviar('radio/pasar?id=' + q(t.id), s)).aviso); });
+async function anadir(t, donde, extra = '') {
+  if (!operativo() || ocupado) return;
+  if (!destino()) { pendiente = {t, donde}; pintarPaleta(); if (canales === null) cargarCanales(); else enfocarCanal(); return; }
+  await accionCola(async s => {
+    const r = await enviar(`cola?resultado=${q(t.resultado)}&donde=${donde}&radio=1`, s);
+    pedidos.set(claveTema(t), r.id);
+    const sufijo = (r.cola?.armando_radio ? ' La radio se rearma con lo que pediste.' : '') + extra;
+    if (r.puesto === 0) nota(`Suena enseguida: ${t.titulo}.${sufijo}`);
+    else nota(sufijo ? r.aviso.replace(/\.?$/, '.') + sufijo : r.aviso, {deshacer:revertir('cola/quitar?id=' + q(r.id), s)});
+  });
+  actualizar();
+}
+async function accionSala(ruta) {
+  await accionCola(async s => { const r = await enviar(ruta, s); if (r.aviso) nota(r.aviso); });
+  actualizar();
+}
+$('pausa').onclick = () => { if (!inhabilitado($('pausa')) && sala) accionSala('pausa?activo=' + (sala.pausado ? 0 : 1)); };
+$('saltar').onclick = () => { if (!inhabilitado($('saltar')) && sala) { nota(''); accionSala('saltar?pista=' + q(sala.dj ? '' : sala.pista || '')); } };
+$('listaCola').onclick = $('listaRadio').onclick = ev => {
+  const b = ev.target.closest('button[data-a]'); if (!b || inhabilitado(b) || !foto) return;
+  const k = b.closest('li').dataset.k, a = b.dataset.a, i = foto.cola.findIndex(t => String(t.id) === k);
+  if (a === 'pasar') { const t = foto.radio.find(x => String(x.id) === k); if (t) pasarTema(t); }
+  else if (i >= 0) { if (a === 'quitar') quitarTema(foto.cola[i]); else moverTema(foto.cola[i], a === 'frente' ? 1 : a === 'subir' ? i : i + 2); }
+};
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-deshacer],[data-rebuscar]'); if (!b || !operativo() || ocupado) return;
+  if (b.dataset.rebuscar === undefined) return deshacerUltimo?.();
+  nota(''); abrirPaleta(); buscar();
+});
+
+// Paleta de búsqueda
+function pintarPaleta() {
+  if (!dlg.open) return;
+  const texto = !operativo() ? 'Sin conexión con el bot: no se puede buscar ni añadir.' : sala?.preparando ? 'Preparando el audio… puede tardar unos segundos.' : foto?.armando_radio ? 'La radio se está rearmando con lo que pediste.' : '';
+  if ($('avisoPaleta').textContent !== texto) $('avisoPaleta').textContent = texto;
+  pintarCanales();
+  const listo = operativo() && !ocupado, suena = sala && !sala.dj && (sala.sonando || sala.pausado);
+  filas.querySelectorAll('button').forEach(b => inhabilitar(b, !listo));
+  filas.querySelectorAll('[data-i]').forEach(fila => {
+    const t = resultados[fila.dataset.i], mismo = x => x.titulo === t.titulo && x.autor === t.autor;
+    const i = foto ? foto.cola.findIndex(c => c.id === pedidos.get(claveTema(t)) || mismo(c)) : -1;
+    const actual = suena && ((t.video && t.video === sala.pista) || mismo({titulo:sala.cancion, autor:sala.autor}));
+    fila.querySelector('.marca').textContent = actual ? 'Sonando' : i >= 0 ? 'En la cola · puesto ' + (i + 1) : '';
+  });
+}
+function pintarCanales() {
+  let html = '';
+  if (operativo() && !destino()) {
+    const varios = new Set((canales || []).map(c => c.servidor_id)).size > 1;
+    html = `<p>${entrando ? 'Entrando al canal…' : pendiente ? `Elige un canal y añado «${esc(pendiente.t.titulo)}».` : 'El bot está fuera de voz. Puedes buscar; para añadir, elige un canal.'}</p>`;
+    if (errorCanales) html += `<p class="err">${esc(errorCanales)}</p><div class="canales"><button type="button" data-canales>Reintentar</button></div>`;
+    else if (canales === null) html += '<p>Buscando canales…</p>';
+    else if (!canales.length) html += '<p>No hay canales de voz a los que entrar.</p>';
+    else html += `<div class="canales">${canales.map((c, i) => `<button type="button" data-canal="${i}"${c.puede ? '' : ' disabled'}>${esc([c.nombre, varios ? c.servidor : '', c.personas + (c.personas === 1 ? ' persona' : ' personas'), c.puede ? c.personas ? '' : 'sin nadie escuchando, la música se corta sola' : c.motivo].filter(Boolean).join(' · '))}</button>`).join('')}</div>`;
+  }
+  if (html === vistaSala) return;
+  const tenia = $('salaPaleta').contains(document.activeElement); vistaSala = html; $('salaPaleta').innerHTML = html; if (tenia) campoQ.focus();
+}
+const enfocarCanal = () => $('salaPaleta').querySelector('button:not(:disabled)')?.focus();
+async function cargarCanales() {
+  if (!operativo() || cargandoCanales || destino()) return;
+  cargandoCanales = true; errorCanales = ''; canales = null; pintarPaleta();
+  try { canales = (await api('canales')).canales || []; } catch (error) { errorCanales = error.message; }
+  finally { cargandoCanales = false; pintarPaleta(); if (pendiente && dlg.open) enfocarCanal(); }
+}
+async function entrar(c) {
+  if (!c?.puede || entrando || !operativo()) return;
+  entrando = true; campoQ.focus(); pintarPaleta();
+  try {
+    const r = await api(`entrar?servidor=${q(c.servidor_id)}&canal=${q(c.id)}`, {method:'POST'}, 20000);
+    entrado = {servidor:String(r.servidor), hasta:Date.now() + 15000}; servidorElegido = entrado.servidor; revisionCola++; foto = null;
+    const p = pendiente, solo = c.personas ? '' : ' Canal sin nadie escuchando, la música se corta sola.'; pendiente = null;
+    if (p) await anadir(p.t, p.donde, solo); else { nota(r.aviso + solo); cargarCola(); }
+  } catch (error) { nota(error.message, {error:true}); }
+  finally { entrando = false; pintarPaleta(); actualizar(); }
+}
+$('salaPaleta').onclick = ev => {
+  const b = ev.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.canal === undefined) { campoQ.focus(); cargarCanales(); } else entrar(canales?.[b.dataset.canal]);
+};
+function activar(i, ver = true) {
+  const todas = filas.children;
+  filaActiva = todas.length ? (i + todas.length) % todas.length : -1;
+  [...todas].forEach((f, n) => f.setAttribute('aria-selected', n === filaActiva));
+  if (filaActiva < 0) return campoQ.removeAttribute('aria-activedescendant');
+  campoQ.setAttribute('aria-activedescendant', todas[filaActiva].id); if (ver) todas[filaActiva].scrollIntoView({block:'nearest'});
+}
+function ponerFilas(html) {
+  if (filas.pintado === html) return false;
+  if (filas.contains(document.activeElement)) campoQ.focus();
+  filas.pintado = html; filas.innerHTML = html; filaActiva = -1; campoQ.removeAttribute('aria-activedescendant');
+  return true;
+}
+// Con el campo vacío, los temas de la radio sirven de atajo.
+function sugerir() {
+  const radio = foto?.radio || [];
+  resultados = []; mostrada = null; $('lineaBusqueda').className = 'linea';
+  const ayuda = radio.length ? 'Escribe al menos 2 letras, o adelanta un tema de la radio:' : 'Escribe al menos 2 letras de una canción o un artista.';
+  if ($('msgBusqueda').textContent !== ayuda) $('msgBusqueda').textContent = ayuda;
+  if (ponerFilas(radio.map((t, i) => `<div class="fila" role="row" id="fila${i}" data-r="${esc(t.id)}"><span role="gridcell" class="txt"><b>${esc(t.titulo)}</b><small>${esc(t.autor)} · ${esc(largoTema(t))}</small></span><span role="gridcell"><button type="button" class="principal" aria-label="Suena después: ${esc(t.titulo)}">Suena después</button></span></div>`).join(''))) pintarPaleta();
+}
+async function buscar() {
+  clearTimeout(esperaBusqueda); const texto = campoQ.value.trim(), mia = ++versionBusqueda;
+  if (texto.length < 2) return sugerir();
+  if (!operativo()) return;
+  if ($('msgBusqueda').contains(document.activeElement)) campoQ.focus();
+  resultados = []; mostrada = texto; ponerFilas(''); $('lineaBusqueda').className = 'linea espera'; $('msgBusqueda').textContent = 'Buscando…';
+  try {
+    const r = await api('buscar?q=' + q(texto), {method:'POST'}, 20000); if (mia !== versionBusqueda) return;
+    resultados = r.resultados || [];
+    $('msgBusqueda').textContent = resultados.length ? '' : `Sin resultados para «${texto}». Prueba con menos palabras, solo el artista o revisa cómo está escrito.`;
+    ponerFilas(resultados.map((t, i) => `<div class="fila" role="row" id="fila${i}" data-i="${i}"><span role="gridcell" class="txt"><b>${esc(t.titulo)}</b><small>${esc(t.autor)} · ${esc(largoTema(t))}</small><span class="marca"></span></span><span role="gridcell"><button type="button" class="principal" data-d="siguiente" aria-label="Suena después: ${esc(t.titulo)}"><span class="larga">Suena después</span><span class="corta">Después</span></button></span><span role="gridcell"><button type="button" data-d="final" aria-label="Al final de la cola: ${esc(t.titulo)}"><span class="larga">Al final de la cola</span><span class="corta">Al final</span></button></span></div>`).join(''));
+    activar(0); pintarPaleta();
+  } catch (error) {
+    if (mia !== versionBusqueda) return;
+    mostrada = null; $('msgBusqueda').innerHTML = `<p class="err">${esc(error.message)}</p><button type="button" data-reintentar>Reintentar</button>`;
+  }
+  $('lineaBusqueda').className = 'linea';
+}
+function elegirFila(fila, donde) {
+  if (!operativo() || ocupado) return;
+  if (fila.dataset.r !== undefined) { const t = foto?.radio.find(x => String(x.id) === fila.dataset.r); if (t) pasarTema(t); }
+  else if (resultados[fila.dataset.i]) anadir(resultados[fila.dataset.i], donde);
+}
+function abrirPaleta() {
+  if (!operativo()) return;
+  if (dlg.open) return campoQ.focus();
+  origenPaleta = document.activeElement; nota(''); dlg.showModal(); campoQ.focus(); campoQ.select();
+  const texto = campoQ.value.trim();
+  if (texto.length < 2) sugerir(); else if (mostrada !== texto) buscar();
+  if (!destino()) cargarCanales();
+  pintarPaleta();
+}
+$('abrir').onclick = $('fab').onclick = abrirPaleta;
+$('cerrarPaleta').onclick = () => dlg.close();
+dlg.onclose = () => { pendiente = null; $('notaDlg').textContent = ''; if (origenPaleta?.isConnected) origenPaleta.focus(); };
+dlg.onclick = ev => { if (ev.target === dlg) dlg.close(); };
+dlg.onkeydown = ev => {
+  if (ev.key === 'Escape') { ev.preventDefault(); dlg.close(); }
+  else if (ev.key === 'Enter' && ev.repeat) ev.preventDefault();
+  else if ((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && (ev.target === campoQ || filas.contains(ev.target))) {
+    ev.preventDefault(); campoQ.focus(); const paso = ev.key === 'ArrowDown' ? 1 : -1; activar(filaActiva < 0 && paso < 0 ? -1 : filaActiva + paso);
+  }
+};
+campoQ.oninput = () => {
+  clearTimeout(esperaBusqueda); versionBusqueda++; $('lineaBusqueda').className = 'linea';
+  if (campoQ.value.trim().length < 2) return sugerir();
+  mostrada = null; esperaBusqueda = setTimeout(buscar, 400);
+};
+campoQ.onkeydown = ev => {
+  if (ev.key !== 'Enter' || ev.isComposing) return;
+  ev.preventDefault(); if (ev.repeat) return;
+  const texto = campoQ.value.trim();
+  if (texto.length >= 2 && mostrada !== texto) return buscar();
+  const fila = filas.children[filaActiva];
+  if (fila) elegirFila(fila, ev.shiftKey ? 'final' : 'siguiente');
+};
+filas.onmousemove = ev => { const f = ev.target.closest('[role=row]'); if (f) activar([...filas.children].indexOf(f), false); };
+filas.onclick = ev => {
+  const b = ev.target.closest('button'); if (!b || inhabilitado(b)) return;
+  const fila = b.closest('[role=row]'); activar([...filas.children].indexOf(fila), false); elegirFila(fila, b.dataset.d);
+};
+$('msgBusqueda').onclick = ev => { if (ev.target.closest('[data-reintentar]')) { campoQ.focus(); buscar(); } };
+document.addEventListener('keydown', ev => {
+  const atajo = (ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k';
+  if (!atajo && (ev.key !== '/' || ev.ctrlKey || ev.metaKey || ev.altKey || dlg.open || ev.target.matches('input,select,textarea'))) return;
+  ev.preventDefault(); abrirPaleta();
+});
 function avisoLetra(texto) { caja.className = ''; caja.innerHTML = `<p>${esc(texto)}</p>`; }
 function pintarLetra(r, servidor) {
   letra = {pista:r.pista, servidor, sync:r.sincronizada, lineas:r.lineas || []}; activa = -1;

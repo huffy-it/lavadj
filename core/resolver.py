@@ -290,7 +290,24 @@ def _con_la_cara_del_original(
     datos.setdefault("userData", {})[CLAVE_ORIGEN] = {
         campo: cara[campo] for campo in ORIGEN if campo in cara
     }
-    return wavelink.Playable(datos)
+    nueva = wavelink.Playable(datos)
+    heredar(nueva, original)
+    return nueva
+
+
+def heredar(nueva: wavelink.Playable, original: wavelink.Playable) -> None:
+    """Lo que este proceso le colgó a la pista: quién la pidió, si la eligió la radio y su id en la web."""
+    for atributo in ("requester", "_recommended", "web_id"):
+        if hasattr(original, atributo):
+            setattr(nueva, atributo, getattr(original, atributo))
+
+
+def autor_de(pista: wavelink.Playable) -> str:
+    return _origen(pista).get("author") or getattr(pista, "author", "") or ""
+
+
+def largo_de(pista: wavelink.Playable) -> int:
+    return int(_origen(pista).get("length") or getattr(pista, "length", 0) or 0)
 
 
 class _Intento(NamedTuple):
@@ -869,6 +886,9 @@ class ResolvingPlayer(wavelink.Player):
     # Dónde se cortó cada canción, por id de YouTube, para que el reintento siga
     # desde ahí y no arranque de cero a mitad de tema.
     reanudar: dict[str, int] = {}
+    # El título del tema que se está resolviendo: ya salió de la cola y todavía no es `current`.
+    preparando_titulo: str | None = None
+    _turno = 0
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -888,6 +908,8 @@ class ResolvingPlayer(wavelink.Player):
         if inicio and not kwargs.get("start"):
             kwargs["start"] = inicio
         self.resolviendo += 1
+        self._turno = turno = self._turno + 1
+        self.preparando_titulo = None if getattr(track, "is_dj_clip", False) else titulo_de(track)
         try:
             # La consulta de SponsorBlock corre junto a yt-dlp: no suma demora.
             resuelta, intro = await asyncio.gather(self.resolver.resolve(track), self.resolver.intro_de(track))
@@ -905,3 +927,5 @@ class ResolvingPlayer(wavelink.Player):
             return await super().play(resuelta, *args, **kwargs)
         finally:
             self.resolviendo -= 1
+            if turno == self._turno:
+                self.preparando_titulo = None

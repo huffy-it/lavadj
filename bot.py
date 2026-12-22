@@ -10,6 +10,7 @@ import wavelink
 from discord.ext import commands
 
 from core import config
+from core.config import servidor_permitido
 from core.logging_setup import setup_logging
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
@@ -46,16 +47,6 @@ class ServidorNoPermitido(commands.CheckFailure):
     Es una `CheckFailure` para que el check global corte antes de cualquier otro,
     pero `on_command_error` la trata aparte: no se le contesta a nadie.
     """
-
-
-def servidor_permitido(guild_id: int | None, permitidos: frozenset[int]) -> bool:
-    """¿Puede este servidor usar el bot? Lista vacía = cualquiera.
-
-    Sin servidor (`None`, un mensaje directo) siempre pasa: no hay a quién
-    restringir, y de lo que se pueda hacer por privado ya se encarga cada comando
-    (la música lo rechaza en `cog_check`).
-    """
-    return guild_id is None or not permitidos or guild_id in permitidos
 
 
 def avisar_lista_blanca(guilds) -> None:

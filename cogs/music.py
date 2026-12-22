@@ -13,7 +13,7 @@ from core import cola_spotify, config, controller, lyrics, persistencia, resolve
 from core.dj import DJ
 from core.estacion import Estacion
 from core.feeds import FeedCache
-from core.locutor import Locutor, proximo
+from core.locutor import Locutor, indice_siguiente, proximo
 from core.messages import split_message
 from core.panel import PlayerPanel
 from core.reintentos import REINTENTOS_POR_PISTA, Accion, decidir
@@ -380,8 +380,19 @@ class Music(commands.Cog):
         """Cambia la `auto_queue` por el mix de YouTube Music de `pista`, sin ella ni lo que ya sonó; devuelve cuántos temas quedaron.
 
         Es la consulta del AutoPlay de wavelink. Si la carga falla o no trae nada la deja vacía y wavelink
-        recomienda de nuevo desde el historial. `queue`, lo que pidió la gente, no se toca.
+        recomienda de nuevo desde el historial. De `queue`, lo que pidió la gente, solo salen los cortes del DJ que quedan sin su canción.
         """
+        # El panel web muestra que se está armando y a partir de qué tema salió la que hay.
+        vc.armando_radio = getattr(vc, "armando_radio", 0) + 1
+        try:
+            quedaron = await self._cambiar_radio(vc, pista)
+        finally:
+            vc.armando_radio -= 1
+        if quedaron:
+            vc.semilla = resolver.titulo_de(pista)
+        return quedaron
+
+    async def _cambiar_radio(self, vc: wavelink.Player, pista: wavelink.Playable) -> int:
         semilla, mix = resolver.video_de(pista), []
         if semilla:
             try:
@@ -408,6 +419,7 @@ class Music(commands.Cog):
                     temas.append(tema)
             vc.auto_queue.clear()
             vc.auto_queue.put(temas)
+            self.locutor.descartar_huerfanos(vc)
             return len(temas)
 
     async def _radio_tras_pedir(self, vc: wavelink.Player, pista: wavelink.Playable) -> None:
@@ -642,6 +654,11 @@ class Music(commands.Cog):
 
         est = self.estacion(vc.guild.id)
         cancion = resolver.id_de_cancion(pista)
+        # Tampoco trae quién la pidió: se lo pasa la que estaba sonando, que es la misma canción.
+        for previa in (vc.current, getattr(vc, "_previous", None)):
+            if previa is not None and previa is not pista and resolver.id_de_cancion(previa) == cancion:
+                resolver.heredar(pista, previa)
+                break
         motivo = self.resolver.motivo_definitivo(pista)
         self.salud.fallo(motivo)
         gastados = est.reintentos.get(cancion, 0)
@@ -800,17 +817,21 @@ class Music(commands.Cog):
             # ResolvingPlayer y no wavelink.Player: el audio de YouTube lo saca
             # yt-dlp justo antes de sonar (ver core/resolver.py).
             vc = await ctx.author.voice.channel.connect(cls=resolver.ResolvingPlayer)
-            # Si el bot no tiene resolver, el player se armó con uno propio y el
-            # cog no vería lo que ese anota: se les da el mismo a los dos.
-            vc.resolver = self.resolver
         elif vc.channel != ctx.author.voice.channel:
             await vc.move_to(ctx.author.voice.channel)
 
+        self.preparar_player(vc, ctx.channel)
+        return vc
+
+    def preparar_player(self, vc: wavelink.Player, canal_de_texto) -> None:
+        """Lo que necesita un player recién conectado, venga de un comando o del panel web."""
+        # Si el bot no tiene resolver, el player se armó con uno propio y el
+        # cog no vería lo que ese anota: se les da el mismo a los dos.
+        vc.resolver = self.resolver
         # Sin esto la cola no avanza: wavelink arranca con AutoPlayMode.disabled
         # y al terminar un tema se queda callado.
         self._aplicar_autoplay(vc)
-        vc.text_channel = ctx.channel
-        return vc
+        vc.text_channel = canal_de_texto
 
     # --- comandos ------------------------------------------------------------
     @staticmethod
@@ -1142,7 +1163,7 @@ class Music(commands.Cog):
         # Al frente de todo, incluso de un corte del DJ que ya esté esperando:
         # el clip sigue pegado a la canción que presenta, que pasa a ser la
         # segunda.
-        vc.queue.put_at(0, track)
+        vc.queue.put_at(indice_siguiente(vc), track)
         await ctx.send(f"🔝 La próxima: **{track.title}**")
 
     # --- autocompletado de /play y /playnext -----------------------------------------

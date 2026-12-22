@@ -19,6 +19,12 @@ def proximo(vc: wavelink.Player):
     return None
 
 
+def indice_siguiente(vc: wavelink.Player) -> int:
+    """Dónde meter "el próximo": al frente, salvo que esté hablando el corte que presenta a `queue[0]`."""
+    presentado = getattr(getattr(vc, "current", None), "presenta", None)
+    return 1 if vc.queue and presentado is vc.queue[0] else 0
+
+
 class Locutor:
     def __init__(self, dj: DJ):
         self.dj = dj
@@ -59,6 +65,11 @@ class Locutor:
         if not track:
             tts.cleanup(clip.path)
             return
+        # Cargarlo en Lavalink también tarda, y en ese rato la cola pudo cambiar.
+        if not vc.connected or proximo(vc) is not para:
+            tts.cleanup(clip.path)
+            return
+        track.presenta = para
         # Siempre a `queue`, aunque el tema lo haya elegido el autoplay: wavelink
         # vacía `queue` antes de `auto_queue`, así que el clip queda antes de su canción.
         vc.queue.put_at(0, track)
@@ -79,6 +90,20 @@ class Locutor:
             vc.queue.put_at(0, track)
         else:
             tts.cleanup(clip.path)
+
+    def descartar_huerfanos(self, vc: wavelink.Player) -> None:
+        """Saca los cortes que ya no van justo antes de la canción que presentan: anunciarían otra."""
+        for i in range(len(vc.queue) - 1, -1, -1):
+            para = getattr(vc.queue[i], "presenta", None)
+            if para is None:
+                continue
+            if i + 1 < len(vc.queue):
+                sigue = vc.queue[i + 1]
+            else:
+                sigue = vc.auto_queue[0] if vc.auto_queue else None
+            if sigue is not para:
+                self.borrar_clip(vc.queue[i])
+                del vc.queue[i]
 
     @staticmethod
     def es_clip(pista: wavelink.Playable) -> bool:
