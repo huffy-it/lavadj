@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="dark light">
 <title>LavaDJ · Cabina de radio</title>
 <style>
-  :root { color-scheme:dark; --bg:#121211; --bg2:#1b1b19; --line:#2a2a27; --line2:#3d3d38; --fg:#eeede6; --mut:#8e8c83; --dim:#57554f; --acc:#ff6a1a; --ok:#a3c99c; --warn:#e9b44c; --bad:#ff8a80; --disp:Bahnschrift,"DIN Alternate","DIN 2014",Barlow,"Archivo Narrow",system-ui,sans-serif; --mono:"Cascadia Mono","JetBrains Mono",ui-monospace,Consolas,monospace; }
-  @media (prefers-color-scheme:light) { :root { color-scheme:light; --bg:#ecebe5; --bg2:#e2e1da; --line:#d0cec6; --line2:#b4b2a9; --fg:#1a1a18; --mut:#615f58; --dim:#9b998f; --acc:#d24800; --ok:#2e6a39; --warn:#8f5c0c; --bad:#b3261e; } }
+  :root { color-scheme:dark; --bg:#121211; --bg2:#1b1b19; --line:#2a2a27; --line2:#3d3d38; --fg:#eeede6; --mut:#8e8c83; --dim:#827f76; --acc:#ff6a1a; --ok:#a3c99c; --warn:#e9b44c; --bad:#ff8a80; --disp:Bahnschrift,"DIN Alternate","DIN 2014",Barlow,"Archivo Narrow",system-ui,sans-serif; --mono:"Cascadia Mono","JetBrains Mono",ui-monospace,Consolas,monospace; }
+  @media (prefers-color-scheme:light) { :root { color-scheme:light; --bg:#ecebe5; --bg2:#e2e1da; --line:#d0cec6; --line2:#b4b2a9; --fg:#1a1a18; --mut:#615f58; --dim:#69675f; --acc:#ad3a00; --ok:#2e6a39; --warn:#8f5c0c; --bad:#b3261e; } }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 var(--disp); -webkit-font-smoothing:antialiased; }
   main { max-width:1240px; margin:0 auto; padding:0 40px 40px; min-width:0; }
@@ -19,8 +19,9 @@
   small,.small { font-size:13px; color:var(--mut); }
   code { font-family:var(--mono); font-size:.92em; }
   .mono { font-family:var(--mono); font-variant-numeric:tabular-nums; }
-  .lbl,.lyrics-foot,.letra summary h2 { font:500 11px/1.4 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--mut); }
-  button { display:inline-flex; align-items:center; justify-content:center; gap:8px; max-width:100%; padding:9px 14px; border:1px solid var(--line2); border-radius:2px; background:transparent; cursor:pointer; font:500 12px/1.4 var(--mono); letter-spacing:.08em; text-transform:uppercase; overflow-wrap:anywhere; }
+  .lbl,.lyrics-foot { font-size:13px; line-height:1.4; color:var(--mut); }
+  .cab h2,.letra summary h2 { font-size:17px; line-height:1.3; font-weight:600; }
+  button { display:inline-flex; align-items:center; justify-content:center; gap:8px; max-width:100%; padding:9px 14px; border:1px solid var(--line2); border-radius:2px; background:transparent; cursor:pointer; font-size:14px; font-weight:500; line-height:1.4; overflow-wrap:anywhere; }
   button:hover:not(:disabled,[aria-disabled=true]) { border-color:var(--fg); }
   button:active:not(:disabled,[aria-disabled=true]) { background:var(--bg2); }
   button:disabled,button[aria-disabled=true] { opacity:.4; cursor:not-allowed; }
@@ -29,31 +30,29 @@
   select:disabled { opacity:.5; cursor:not-allowed; }
   .mast { display:flex; align-items:center; justify-content:space-between; gap:24px; min-height:76px; border-bottom:1px solid var(--line); }
   .brand { display:flex; align-items:baseline; gap:14px; min-width:0; }
-  .brand-name { font-size:22px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+  .brand-name { font-size:22px; font-weight:700; }
   .mast-right { display:flex; align-items:center; gap:20px; min-width:0; }
-  #usuario { color:var(--mut); font-size:12px; overflow-wrap:anywhere; min-width:0; }
-  .onair { display:inline-flex; align-items:center; gap:9px; padding:6px 11px; border:1px solid var(--line2); border-radius:2px; color:var(--mut); font:600 11px/1.3 var(--mono); letter-spacing:.12em; text-transform:uppercase; }
+  #usuario { color:var(--mut); font-size:13px; overflow-wrap:anywhere; min-width:0; }
+  .onair { display:inline-flex; align-items:center; gap:9px; padding:6px 11px; border:1px solid var(--line2); border-radius:2px; color:var(--mut); font-size:13px; font-weight:600; line-height:1.3; }
   .onair:has(.dot.ok) { color:var(--acc); border-color:var(--acc); }
   .onair:has(.dot.warn) { color:var(--warn); border-color:var(--warn); }
   .onair:has(.dot.bad) { color:var(--bad); border-style:dashed; }
   .dot { display:inline-block; width:7px; height:7px; flex-shrink:0; border-radius:1px; background:var(--dim); }
-  .dot.ok { background:var(--acc); box-shadow:0 0 8px var(--acc); animation:lamp 2.4s ease-in-out infinite; } .dot.warn { background:var(--warn); } .dot.bad { background:transparent; border:1px solid var(--bad); }
-  @keyframes lamp { 50% { opacity:.55; } }
-  .strip { display:flex; flex-wrap:wrap; align-items:center; gap:10px 24px; padding:13px 0; border-bottom:1px solid var(--line); font:12px/1.5 var(--mono); }
+  .dot.ok { background:var(--acc); } .dot.warn { background:var(--warn); } .dot.bad { background:transparent; border:1px solid var(--bad); }
+  .strip { display:flex; flex-wrap:wrap; align-items:center; gap:10px 24px; padding:13px 0; border-bottom:1px solid var(--line); font-size:14px; }
   #canal { min-width:0; overflow-wrap:anywhere; }
-  #abrir { justify-content:flex-start; flex:0 1 340px; margin-left:auto; min-width:0; text-transform:none; letter-spacing:.02em; border-color:var(--acc); }
+  #abrir { justify-content:flex-start; flex:0 1 340px; margin-left:auto; min-width:0; border-color:var(--acc); }
   #abrir span { margin-right:auto; }
-  kbd { font:11px var(--mono); padding:0 5px; border:1px solid var(--line2); color:var(--mut); }
+  kbd { font:12px var(--disp); padding:0 5px; border:1px solid var(--line2); color:var(--mut); }
   #elegirServidor { display:flex; align-items:center; gap:10px; max-width:100%; }
-  #selectorServidor { max-width:280px; font:12px var(--mono); padding-top:5px; padding-bottom:5px; }
+  #selectorServidor { max-width:280px; font-size:13px; padding-top:5px; padding-bottom:5px; }
   .banner { margin-top:20px; padding:14px 16px; border:1px solid var(--line2); background:var(--bg2); font-size:14px; overflow-wrap:anywhere; }
-  .banner strong { display:block; margin-bottom:2px; font:600 11px/1.6 var(--mono); letter-spacing:.12em; text-transform:uppercase; }
+  .banner strong { display:block; margin-bottom:2px; font-weight:600; }
   .stage { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr); border-bottom:1px solid var(--line); }
   .now { display:flex; flex-direction:column; padding:48px 48px 40px 0; border-right:1px solid var(--line); min-width:0; }
   #cancion { margin:22px 0 14px; font-size:clamp(40px,5.4vw,76px); font-weight:600; font-stretch:semi-condensed; line-height:1.02; letter-spacing:-.025em; overflow-wrap:anywhere; text-wrap:balance; }
   #autor { margin-bottom:6px; overflow-wrap:anywhere; }
   #autor:empty { display:none; }
-  .queue { color:var(--mut); font:12px/1.5 var(--mono); }
   #progreso { height:2px; background:var(--line2); }
   .now-foot { margin-top:auto; padding-top:56px; }
   #progresoBarra { height:100%; width:0; background:var(--acc); }
@@ -65,7 +64,7 @@
   .letra { flex:1; min-width:0; }
   .letra summary { display:flex; align-items:center; gap:10px; cursor:pointer; list-style:none; padding-bottom:4px; }
   .letra summary::-webkit-details-marker { display:none; }
-  .letra summary::after { content:'Ocultar'; margin-left:auto; font:11px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
+  .letra summary::after { content:'Ocultar'; margin-left:auto; font-size:13px; color:var(--dim); }
   .letra:not([open]) summary::after { content:'Mostrar'; }
   #letraTit { display:block; margin-top:6px; overflow-wrap:anywhere; font-size:13px; color:var(--mut); }
   #letraTit:empty { display:none; }
@@ -79,6 +78,7 @@
   #letraCaja.sync p:empty::before { content:'♪'; }
   #letraCaja.plana p:empty { height:1em; }
   .lyrics-foot { padding-top:14px; border-top:1px solid var(--line); }
+  .lyrics-foot:empty { display:none; }
   .block { padding:40px 0 0; }
   button.bad { color:var(--bad); }
   button.bad:hover:not(:disabled) { border-color:var(--bad); }
@@ -88,16 +88,19 @@
   .dos section { min-width:0; }
   .dos ol,.dos ul { list-style:none; margin:0; padding:0; }
   .cab { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:6px 16px; padding-bottom:12px; border-bottom:1px solid var(--line2); }
-  .cab h2 { font:600 11px/1.4 var(--mono); letter-spacing:.12em; text-transform:uppercase; }
   #semilla { overflow-wrap:anywhere; min-width:0; }
   .item { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:10px 0; border-bottom:1px solid var(--line); }
-  .num { width:22px; color:var(--dim); font:12px var(--mono); }
+  .num { width:22px; color:var(--dim); font-size:14px; font-variant-numeric:tabular-nums; }
   .txt { flex:1 1 180px; min-width:0; overflow-wrap:anywhere; }
   .txt b { display:block; font-weight:600; font-size:16px; line-height:1.3; }
   .txt small { display:block; }
   .acciones { display:flex; flex-wrap:wrap; gap:6px; margin-left:auto; }
   .item button,.fila button,.canales button,.nota button,#consulta,#cerrarPaleta,#fab,#pausa,#saltar,#radio,#abrir { min-height:44px; }
   .ico { min-width:44px; padding:8px; }
+  #pausa { min-width:124px; border-color:var(--fg); background:var(--fg); color:var(--bg); font-weight:600; }
+  #pausa:hover:not([aria-disabled=true]) { background:var(--mut); border-color:var(--mut); }
+  #radio,.item button,.fila button { border-color:transparent; color:var(--mut); }
+  :is(#radio,.item button,.fila button):hover:not(:disabled,[aria-disabled=true]) { border-color:var(--line2); color:var(--fg); }
   .vacio { padding:18px 0; color:var(--mut); }
   .nota { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; font-size:14px; overflow-wrap:anywhere; }
   #notaFuera:not(:empty) { padding-top:14px; }
@@ -116,46 +119,45 @@
   #avisoPaleta,#salaPaleta,#msgBusqueda { padding:10px 16px; border-bottom:1px solid var(--line); font-size:14px; overflow-wrap:anywhere; }
   #avisoPaleta:empty,#salaPaleta:empty,#msgBusqueda:empty { display:none; }
   .canales { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
-  .canales button { text-transform:none; }
   .fila { display:flex; align-items:center; gap:12px; padding:9px 14px 9px 13px; border-bottom:1px solid var(--line); border-left:3px solid transparent; }
   .fila[aria-selected=true] { background:var(--bg2); border-left-color:var(--acc); }
   .fila>[role=gridcell]:first-child { flex:1; min-width:0; }
-  .fila button { padding:8px 10px; font-size:11px; }
-  .fila button.principal { border-color:var(--acc); color:var(--acc); }
-  .marca { display:block; font:11px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ok); }
+  .fila button { padding:8px 10px; font-size:13px; }
+  .fila[aria-selected=true] button.principal { border-color:var(--acc); color:var(--acc); }
+  .marca { display:block; font-size:13px; color:var(--ok); }
   .marca:empty { display:none; }
   .corta { display:none; }
   #notaDlg:not(:empty) { padding:10px 16px; border-top:1px solid var(--line2); }
-  .ayuda { margin:0; padding:8px 16px; border-top:1px solid var(--line); font:11px/1.8 var(--mono); color:var(--mut); }
+  .ayuda { margin:0; padding:8px 16px; border-top:1px solid var(--line); font-size:13px; color:var(--mut); }
   .footer { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; margin-top:48px; padding-top:16px; border-top:1px solid var(--line); }
   .diagnostics { flex:1; min-width:0; font-size:13px; color:var(--mut); }
-  .diagnostics>summary { width:fit-content; cursor:pointer; padding:8px 0; list-style:none; font:500 11px/1.4 var(--mono); letter-spacing:.12em; text-transform:uppercase; }
+  .diagnostics>summary { width:fit-content; cursor:pointer; padding:8px 0; list-style:none; font-weight:500; }
   .diagnostics>summary::-webkit-details-marker { display:none; }
   .diagnostics>summary::before { content:'+ '; } .diagnostics[open]>summary::before { content:'− '; }
   .diagnostics>summary:hover { color:var(--fg); }
   .diagnostic-body { margin-top:12px; max-width:760px; }
-  .diagnostic-body h2 { margin:24px 0 8px; font:600 11px/1.4 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--fg); }
+  .diagnostic-body h2 { margin:24px 0 8px; font-size:15px; font-weight:600; line-height:1.4; color:var(--fg); }
   .diagnostic-body h2:first-child { margin-top:0; }
-  .row { display:flex; justify-content:space-between; gap:12px 24px; padding:6px 0; border-bottom:1px solid var(--line); min-width:0; font-family:var(--mono); font-size:12px; }
+  .row { display:flex; justify-content:space-between; gap:12px 24px; padding:6px 0; border-bottom:1px solid var(--line); min-width:0; }
   .row span { min-width:0; overflow-wrap:anywhere; }
   .row span:last-child { color:var(--fg); text-align:right; }
   #voz { overflow-wrap:anywhere; }
   #log { margin:0; padding:14px; max-height:300px; overflow-y:auto; overflow-wrap:anywhere; white-space:pre-wrap; border:1px solid var(--line); background:var(--bg2); color:var(--mut); font:11px/1.8 var(--mono); scrollbar-width:thin; }
   .power { text-align:right; max-width:320px; flex-shrink:0; }
   @media(max-width:860px) { main { padding:0 20px 28px; } .stage { grid-template-columns:1fr; } .now { padding:36px 0 32px; border-right:0; border-bottom:1px solid var(--line); } .now-foot { padding-top:36px; } .lyrics-panel { padding:32px 0 20px; } #letraCaja { min-height:200px; max-height:360px; font-size:21px; } .dos { grid-template-columns:minmax(0,1fr); } }
-  @media(max-width:460px) { main { padding:0 14px 24px; } .mast { gap:12px; } #usuario { display:none; } .brand-name { font-size:19px; } #cancion { font-size:38px; } #elegirServidor { width:100%; } #selectorServidor { flex:1; max-width:none; } .footer { flex-wrap:wrap; } .diagnostics { flex-basis:100%; } .power { text-align:left; } .row { flex-wrap:wrap; gap:2px; } .row span:last-child { text-align:left; } }
+  @media(max-width:460px) { main { padding:0 14px 24px; } .mast { gap:12px; } #usuario { display:none; } .brand-name { font-size:19px; } #cancion { font-size:38px; } #radio { padding-left:0; } #elegirServidor { width:100%; } #selectorServidor { flex:1; max-width:none; } .footer { flex-wrap:wrap; } .diagnostics { flex-basis:100%; } .power { text-align:left; } .row { flex-wrap:wrap; gap:2px; } .row span:last-child { text-align:left; } }
   @media(pointer:coarse) { button,select,summary { min-height:44px; } select { font-size:16px!important; } }
   @media(max-width:600px) { main { padding-bottom:96px; } #abrir,.ayuda { display:none; } #fab { display:inline-flex; position:fixed; z-index:10; right:14px; bottom:calc(14px + env(safe-area-inset-bottom)); min-height:52px; padding:12px 20px; border-color:var(--acc); color:var(--acc); background:var(--bg); } dialog { width:100%; height:100dvh; max-height:100dvh; margin:0; border:0; } .fila { flex-wrap:wrap; gap:6px 8px; } .fila>[role=gridcell]:first-child { flex-basis:100%; } .larga { display:none; } .corta { display:inline; } }
-  @media(prefers-reduced-motion:reduce) { #letraCaja.sync p { transition:none; } .dot.ok { animation:none; } .espera::after { animation:none; width:100%; opacity:.5; } }
+  @media(prefers-reduced-motion:reduce) { #letraCaja.sync p { transition:none; } .espera::after { animation:none; width:100%; opacity:.5; } }
 </style>
 </head>
 <body>
 <main>
   <header class="mast">
     <div class="brand"><span class="brand-name">LavaDJ</span><span class="lbl">Cabina de radio</span></div>
-    <div class="mast-right"><span id="usuario" class="mono">Conectando…</span><span class="onair"><span id="luz" class="dot"></span><span id="conexion">Conectando</span></span></div>
+    <div class="mast-right"><span id="usuario">Conectando…</span><span class="onair"><span id="luz" class="dot"></span><span id="conexion">Conectando</span></span></div>
   </header>
-  <div class="strip"><span id="canal">Esperando al bot…</span><button id="abrir" type="button" aria-haspopup="dialog" aria-keyshortcuts="/ Control+K" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg><span>Buscar música</span><kbd>/</kbd><kbd>Ctrl K</kbd></button><div id="elegirServidor" hidden><label for="selectorServidor" class="lbl">Servidor</label><select id="selectorServidor" aria-label="Servidor de la cabina"></select></div><span class="station-status lbl">Control local</span></div>
+  <div class="strip"><span id="canal">Esperando al bot…</span><button id="abrir" type="button" aria-haspopup="dialog" aria-keyshortcuts="/ Control+K" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg><span>Buscar música</span><kbd>/</kbd><kbd>Ctrl K</kbd></button><div id="elegirServidor" hidden><label for="selectorServidor" class="lbl">Servidor</label><select id="selectorServidor" aria-label="Servidor de la cabina"></select></div></div>
   <div id="desconectado" class="banner" role="status" hidden><strong>Sin conexión con el bot</strong>Abre el acceso directo de LavaDJ para iniciar la radio. El panel se reconectará automáticamente.</div>
   <div id="apagado" class="banner" role="status" hidden><strong>Todo apagado: el bot y Lavalink</strong>Para volver a arrancar, abre el acceso directo de LavaDJ.</div>
   <div class="stage">
@@ -163,11 +165,10 @@
       <p id="estadoPista" class="lbl">Esperando</p>
       <h1 id="cancion">Conectando con tu radio…</h1>
       <p id="autor" class="small"></p>
-      <p class="queue"><span id="cola">Esperando la cola</span></p>
       <div class="now-foot">
         <div id="progreso" role="progressbar" aria-label="Posición de la canción" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progresoBarra"></div></div>
         <div class="times mono"><span id="posicion">—:—</span><span id="duracion">—:—</span></div>
-        <div class="radio-actions"><button id="pausa" type="button" aria-disabled="true">Pausa</button><button id="saltar" type="button" aria-disabled="true">Saltar</button><button id="radio" type="button" disabled>Radio de este tema</button><span id="radioAviso" role="status" aria-live="polite"></span></div>
+        <div class="radio-actions"><button id="pausa" type="button" aria-disabled="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path id="pausaIcono" d="M8 5v14M16 5v14"/></svg><span id="pausaTexto">Pausa</span></button><button id="saltar" type="button" aria-disabled="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5l9 7-9 7zM18 5v14"/></svg>Saltar</button><button id="radio" type="button" disabled>Radio de este tema</button><span id="radioAviso" role="status" aria-live="polite"></span></div>
       </div>
     </section>
     <section class="lyrics-panel" aria-label="Letra de la canción">
@@ -250,7 +251,7 @@ function sinConexion() {
   $('sincronizacion').textContent = apagando ? 'Transmisión finalizada' : 'Sin conexión · posición detenida';
   if (!ultimoEstado) {
     $('usuario').textContent = 'LavaDJ'; $('cancion').textContent = 'Tu cabina está desconectada';
-    $('canal').textContent = 'Esperando conexión con el bot'; $('cola').textContent = 'Sin datos de la cola';
+    $('canal').textContent = 'Esperando conexión con el bot';
   }
   if (apagando) $('parar').textContent = 'Todo apagado';
   if (armado) { clearTimeout(armado); armado = null; if (!apagando) $('parar').textContent = 'Apagar todo'; }
@@ -274,8 +275,7 @@ function elegirSala(voz) {
   $('cancion').textContent = !sala ? 'El bot está fuera de voz' : (preparando && sala.preparando_titulo) || sala.cancion || 'La próxima canción te espera';
   $('autor').textContent = !sala ? 'Busca un tema y elige el canal al añadirlo.' : hayTema ? [sala.autor, sala.pedido_por ? 'pidió ' + sala.pedido_por : 'de la radio'].filter(Boolean).join(' · ') : '';
   $('canal').textContent = sala ? sala.servidor + ' · ' + (sala.canal || 'Sin canal de voz') : 'Sin canal de voz';
-  $('cola').textContent = sala ? (Number(sala.en_cola) || 0) + ' en cola' : 'Sin canciones en cola';
-  $('pausa').textContent = sala?.pausado ? 'Reanudar' : 'Pausa';
+  $('pausaTexto').textContent = sala?.pausado ? 'Reanudar' : 'Pausa'; $('pausaIcono').setAttribute('d', sala?.pausado ? 'M7 5l12 7-12 7z' : 'M8 5v14M16 5v14');
   $('progreso').classList.toggle('espera', preparando);
   document.title = hayTema && sala.sonando && !sala.pausado && sala.cancion ? sala.cancion + ' · LavaDJ' : TITULO;
   anclaPista = sala && !preparando ? {pos:Number(sala.posicion_ms) || 0, largo:Number(sala.duracion_ms) || 0, t:performance.now(), pausado:!sala.sonando || sala.pausado} : null;
@@ -361,7 +361,7 @@ function pintarCola() {
   const boton = (a, etiqueta) => `<button type="button" class="ico" data-a="${a}" aria-label="${esc(etiqueta)}">${icono(ICONOS[a])}</button>`;
   repintar($('listaCola'), f?.cola.length ? f.cola.map((t, i) => `<li class="item" data-k="${esc(t.id)}"><span class="num">${i + 1}</span><span class="txt"><b>${esc(t.titulo)}</b><small>${esc([t.autor, largoTema(t), t.pedido_por ? 'pidió ' + t.pedido_por : ''].filter(Boolean).join(' · '))}<span data-hora></span></small></span><span class="acciones">${boton('frente', 'Mover al frente: ' + t.titulo)}${boton('subir', 'Subir: ' + t.titulo)}${boton('bajar', 'Bajar: ' + t.titulo)}${boton('quitar', 'Quitar de la cola: ' + t.titulo)}</span></li>`).join('') : `<li class="vacio">${esc(vacio)}</li>`, 'hCola');
   repintar($('listaRadio'), f?.radio.length ? f.radio.map(t => `<li class="item" data-k="${esc(t.id)}"><span class="txt"><b>${esc(t.titulo)}</b><small>${esc(t.autor)} · ${esc(largoTema(t))}</small></span><span class="acciones"><button type="button" data-a="pasar" aria-label="Suena después: ${esc(t.titulo)}">Suena después</button></span></li>`).join('') : `<li class="vacio">${f && !f.autoplay ? 'El autoplay está apagado.' : 'La radio aparecerá cuando suene algo.'}</li>`, 'hRadio');
-  $('nCola').textContent = f ? f.cola.length + ' en cola' : '';
+  $('nCola').textContent = f?.cola.length ? f.cola.length + ' en cola' : '';
   $('semilla').textContent = f?.armando_radio ? 'Rearmando la radio…' : f?.semilla ? 'A partir de «' + f.semilla + '»' : '';
   $('lineaRadio').className = f?.armando_radio && operativo() ? 'linea espera' : 'linea';
   pintarHoras(); if (dlg.open && campoQ.value.trim().length < 2) sugerir();
@@ -390,7 +390,6 @@ function marcarBotones() {
 function aplicarFoto(d) {
   if (!d || String(d.servidor) !== destino()) return;
   foto = d; errorCola = '';
-  if (sala) { sala.en_cola = d.cola.length; $('cola').textContent = d.cola.length + ' en cola'; }
   pintarCola();
 }
 async function cargarCola() {
@@ -598,7 +597,7 @@ document.addEventListener('keydown', ev => {
 function avisoLetra(texto) { caja.className = ''; caja.innerHTML = `<p>${esc(texto)}</p>`; }
 function pintarLetra(r, servidor) {
   letra = {pista:r.pista, servidor, sync:r.sincronizada, lineas:r.lineas || []}; activa = -1;
-  $('sincronizacion').textContent = r.sincronizada ? 'Letra sincronizada' : r.lineas?.length ? 'Letra sin tiempos' : 'Letra no disponible';
+  $('sincronizacion').textContent = r.sincronizada ? '' : r.lineas?.length ? 'Letra sin tiempos' : 'Letra no disponible';
   if (!letra.lineas.length) return avisoLetra(AVISOS[r.motivo] || 'Sin letra para esta canción.');
   caja.className = r.sincronizada ? 'sync' : 'plana'; caja.innerHTML = letra.lineas.map(l => `<p>${esc(l.texto)}</p>`).join(''); caja.scrollTop = 0;
 }
@@ -618,7 +617,7 @@ function seguirLetra() {
   if (!sala || (!sala.sonando && !sala.pausado)) { versionLetra++; pedida = null; ancla = null; letra.pista = null; $('letraTit').textContent = ''; $('sincronizacion').textContent = 'Esperando música'; avisoLetra('La letra aparecerá cuando suene una canción.'); return; }
   if (sala.pista === letra.pista && String(sala.id) === letra.servidor) {
     ancla = {pos:sala.posicion_ms, largo:sala.duracion_ms, t:performance.now(), pausado:sala.pausado};
-    $('sincronizacion').textContent = sala.pausado ? 'En pausa' : letra.sync ? 'Letra sincronizada' : letra.lineas.length ? 'Letra sin tiempos' : 'Letra no disponible';
+    $('sincronizacion').textContent = letra.sync ? '' : letra.lineas.length ? 'Letra sin tiempos' : 'Letra no disponible';
   } else pedirLetra(sala);
 }
 function resaltar(forzar) {
