@@ -34,7 +34,8 @@ function Argumentos {
     # contenedor; aquí no hay contenedor y eso lo dejaría abierto a toda la red
     # con la contraseña por defecto. Solo local, como en Linux.
     @("-Xms64m", "-Xmx$Heap", "-XX:+UseG1GC", "-XX:MaxGCPauseMillis=50", "-XX:MaxMetaspaceSize=128m",
-      "-Dserver.address=127.0.0.1", "-jar", "Lavalink.jar")
+      # googlevideo ata la URL a la IP que la pidió: Java debe elegir IPv4/IPv6 igual que yt-dlp.
+      "-Djava.net.preferIPv6Addresses=system", "-Dserver.address=127.0.0.1", "-jar", "Lavalink.jar")
 }
 function Preparar {
     if (-not (Test-Path $Jar)) { throw "Falta $Jar. Corre scripts\windows\setup.ps1" }

@@ -1,20 +1,41 @@
 # LavaDJ
 
-Bot de Discord que pone música en un canal de voz y sigue solo, como una radio, cuando se acaba la cola. Corre en tu máquina, en Linux o en Windows, y se maneja con comandos, con botones en Discord y con un panel de control.
+Un bot de Discord que pone música de YouTube en un canal de voz. Cuando se acaba la cola sigue con temas parecidos al último que pediste. Corre en tu PC, con Windows o Linux, y lo uso en un solo servidor: el mío.
 
-> Proyecto escrito en su mayor parte con ayuda de IA (Claude) y revisado por su dueño, no por un equipo profesional. Tiene tests, pero úsalo bajo tu propio riesgo.
+Buena parte del código existe porque YouTube cambia cosas sin avisar y la música deja de sonar. Lo que fui aprendiendo de eso está en [Lo que YouTube rompe](#lo-que-youtube-rompe), por si estás peleando con un bot parecido.
 
-## Qué hace
+El código lo escribió casi todo una IA (Claude) y yo lo uso y lo reviso. Tiene más de mil tests, pero ningún equipo detrás.
 
-- **Música** de YouTube, de Spotify (solo toma los nombres; el audio siempre sale de YouTube) y de otras fuentes de Lavalink con su URL (SoundCloud, Bandcamp, Vimeo, Twitch y audio directo).
-- **Comandos con `!` y con `/`**, con autocompletado en `/play` y `/playnext`, y un **panel de botones** en Discord que acompaña a cada canción.
-- **Autoplay y radio**: al acabarse la cola sigue con temas parecidos, y la radio sigue al último tema que pides. El botón 📻 del panel de Discord, `/radio` y el botón del panel web la rearman a partir de lo que suena.
-- **Letra en vivo** en Discord (un mensaje que se edita línea a línea) y sincronizada en el panel web.
-- **SponsorBlock**: salta las partes de un videoclip que no son la canción.
-- **Aguanta fallos**: retoma la cola si el bot se reinicia y se arregla solo cuando YouTube deja de dar audio (cambia de cliente, actualiza yt-dlp, reintenta las pistas caídas).
-- **Paneles de control** en tu máquina: web (cualquier sistema) y GTK4 (Linux). **Apagar todo** en el panel web, o **Cortar** en el GTK4, cierra el bot y baja también Lavalink.
+## Qué trae
 
-Son tres procesos: **Lavalink** (el audio) ← **bot** (Discord y una API HTTP local) ← **paneles**. El audio de YouTube lo resuelve yt-dlp y Lavalink lo transcodifica y lo manda a Discord. La arquitectura está en [AGENTS.md](AGENTS.md#arquitectura).
+- Acepta búsquedas, enlaces y playlists de YouTube. También SoundCloud, Bandcamp, Vimeo, Twitch o un enlace directo a un audio.
+- De un enlace de Spotify lee los nombres de las canciones y las busca en YouTube. De Spotify no sale audio.
+- Se maneja desde Discord, con comandos o botones, y desde una página web en tu PC. En Linux hay además un panel de escritorio (GTK4).
+- La letra puede salir en el chat, en un mensaje que se va editando línea a línea.
+- Salta las intros habladas y los sketches de los videoclips con las marcas de [SponsorBlock](https://sponsor.ajay.app/).
+- Si el bot se reinicia, vuelve al canal y retoma el tema más o menos donde iba, siempre que quede gente escuchando y no hayan pasado 6 horas.
+
+Hubo un locutor que hablaba entre canciones y leía noticias. Molestaba más de lo que aportaba y lo saqué en diciembre de 2026, con casi 5000 líneas de código.
+
+## Lo que YouTube rompe
+
+El plugin de YouTube para Lavalink dejó de darme audio en agosto de 2026. Aquí las búsquedas siguen pasando por él, pero la dirección del audio la consigue [yt-dlp](https://github.com/yt-dlp/yt-dlp) y Lavalink solo la abre y la manda a Discord.
+
+| Lo que ves | Lo que pasa | Lo que hace el bot |
+|---|---|---|
+| Encuentra las canciones, pero no suena ninguna | La búsqueda y el audio van por caminos distintos, y se cayó el del audio | Tras tres fallos seguidos prueba otros clientes de YouTube y, si ninguno sirve, actualiza yt-dlp |
+| Un 403 en una canción cualquiera | Cerca de un tercio de las direcciones que entrega YouTube no abren en Lavalink. Insistir con la misma no sirve | Pide una nueva, hasta cuatro intentos |
+| Un 302 justo al cambiar de tema | La dirección se pidió varios minutos antes de usarla | La pide unos 30 segundos antes de que termine el tema actual |
+| Fallan todas, y yt-dlp a mano funciona | YouTube ata cada dirección a la IP que la pidió. Si yt-dlp sale por IPv6 y Java por IPv4, no coinciden | En Windows, `lavalink.ps1` hace que Java elija igual que yt-dlp |
+| Lavalink no arranca y muestra un `XmlException` | El repositorio de donde baja el plugin devuelve una página HTML | Los scripts bajan el plugin de GitHub y verifican su SHA-256 |
+
+Para probar a mano, no uses el video de Rick Astley (`dQw4w9WgXcQ`): hay clientes de YouTube que abren ese y fallan con casi todos los demás. Prueba también con varias canciones seguidas, porque una sola puede sonar y la siguiente no.
+
+El bot no usa cuentas ni cookies de YouTube, y así se va a quedar.
+
+### Si aun así no suena
+
+Mira `logs/bot.log`. Después, con Lavalink arriba, corre `scripts/probar-que-suena.py --cortar-bot` con el Python del venv: apaga el bot, entra a un canal de voz, toca varias canciones y dice cuáles fallaron. Luego tienes que volver a arrancar el bot. El [diagnóstico completo](AGENTS.md#cuando-youtube-deja-de-sonar) está en AGENTS.md.
 
 ## Instalación
 
@@ -34,7 +55,7 @@ Necesitas Python y `winget` (viene con Windows 11). Desde la raíz del proyecto,
 powershell -ExecutionPolicy Bypass -File scripts\windows\setup.ps1   # una sola vez
 ```
 
-`setup.ps1` crea el venv, instala las dependencias, y Java 21, descarga Lavalink y su plugin de YouTube y crea `.env`. Abre una terminal nueva si winget instaló algo, pon tu `DISCORD_TOKEN` en `.env` y arranca:
+`setup.ps1` crea el venv, instala las dependencias y Java, descarga Lavalink con su plugin de YouTube y crea `.env`. Si winget instaló algo, abre una terminal nueva. Pon tu `DISCORD_TOKEN` en `.env` y arranca:
 
 ```powershell
 scripts\windows\start.ps1                  # levanta Lavalink, abre el panel web y corre el bot
@@ -42,7 +63,7 @@ scripts\windows\start.ps1                  # levanta Lavalink, abre el panel web
 
 ### Linux
 
-Instala con tu gestor `podman` y `curl`. No hace falta Java: se lo lleva adentro el contenedor de Lavalink (útil en distros inmutables como Bazzite). Necesitas Python 3.10 o superior.
+Instala con tu gestor `podman` y `curl`. No hace falta Java: se lo lleva adentro el contenedor de Lavalink. Necesitas Python 3.10 o superior.
 
 ```bash
 git clone https://github.com/huffy-it/lavadj.git
@@ -62,7 +83,7 @@ Todo sale del `.env`; su plantilla, [`.env.example`](.env.example), explica cada
 
 - `DISCORD_TOKEN`: el token del bot. Es lo único obligatorio.
 - `SERVIDORES_PERMITIDOS`: los servidores donde puede funcionar. Vacía, acepta cualquiera.
-
+- `CANAL_PANEL`: el canal de texto donde sale siempre el panel de botones. Sin ella, sale en el canal del último comando.
 
 ## Uso
 
@@ -81,16 +102,16 @@ El prefijo por defecto es `!` (cámbialo con `PREFIX`) y `!help` lista los coman
 | `!lyrics [artista - canción]`, `!letra [on\|off]` | Letra completa; letra en vivo en el chat |
 | `!panel` | Vuelve a publicar el panel de botones |
 
-El **panel de botones** que acompaña a cada tema tiene pausa, salto, parar, repetición, mezcla, volumen, cola, 🎤 (letra en vivo), 🔮 (autoplay) y 📻 (radio). El **panel web** está en <http://127.0.0.1:9876/> mientras el bot esté arriba: muestra el estado, la letra y el log; deja buscar música (tecla `/`), elegir qué suena después, ordenar la cola, pausar, saltar y meter al bot en un canal de voz, y también elegir la voz del DJ, el filtro de radio y el guionista. La API escucha solo en `127.0.0.1` y no tiene autenticación: no la expongas a la red. Si los `/` no aparecen, reinvita al bot con el permiso `applications.commands`.
+Si los comandos con `/` no aparecen, vuelve a invitar al bot con el permiso `applications.commands`.
+
+Con cada tema sale un panel de botones en Discord: pausa, salto, parar, repetición, mezcla, volumen, cola, 🎤 letra en vivo, 🔮 autoplay y 📻 radio nueva a partir de lo que suena.
+
+El panel web está en <http://127.0.0.1:9876/> mientras el bot esté arriba. Con `/` buscas una canción y decides si suena después o al final; también ordena la cola, pausa, salta, muestra la letra y mete al bot en un canal de voz. No tiene contraseña y solo se abre desde tu propia PC: no lo expongas a la red.
 
 ## Arranque diario
 
 - **Windows:** `scripts\windows\crear-acceso-directo.ps1` crea el acceso directo **LavaDJ** en el escritorio, que corre `start.ps1`. **Apagar todo** en el panel web baja el bot y Lavalink.
 - **Linux:** `scripts/instalar-acceso-directo.sh` crea el lanzador del panel GTK4; desde ahí, **Salir al aire** levanta Lavalink y el bot, y **Cortar** los baja. Sin el panel: `start-lavalink.sh` y `bot.py`, como arriba.
-
-## Si algo no suena
-
-Casi siempre es yt-dlp desactualizado o un cliente de YouTube que YouTube cerró. El bot intenta arreglarlo solo y deja el detalle en `logs/bot.log`. Si aun así no suena, [AGENTS.md](AGENTS.md#cuando-youtube-deja-de-sonar) explica cómo separar las capas y qué cambiar, y `scripts/probar-que-suena.py` comprueba de punta a punta que suena ([cómo usarlo](AGENTS.md#verificar-que-suena-sin-probar-a-mano-en-discord)).
 
 ## Desarrollo
 
@@ -99,8 +120,10 @@ Casi siempre es yt-dlp desactualizado o un cliente de YouTube que YouTube cerró
 .venv/bin/python -m pytest                 # unos segundos, sin red
 ```
 
-En Windows, `.venv\Scripts\python.exe` en lugar de `.venv/bin/python`. Antes de tocar código lee [AGENTS.md](AGENTS.md): arquitectura, reglas del proyecto y diagnósticos de audio.
+En Windows, `.venv\Scripts\python.exe` en lugar de `.venv/bin/python`.
+
+Son tres procesos: Lavalink maneja el audio, `bot.py` habla con Discord y abre una API HTTP local, y los paneles usan esa API. Antes de tocar código lee [AGENTS.md](AGENTS.md), que tiene la arquitectura y las reglas del proyecto.
 
 ## Licencia
 
-[MIT](LICENSE). El proyecto no usa credenciales de YouTube: ni cuentas, ni cookies, ni sesiones.
+[MIT](LICENSE).

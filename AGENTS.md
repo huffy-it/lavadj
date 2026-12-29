@@ -142,6 +142,9 @@ jar en `lavalink.ps1`, y borrar el jar viejo para que no se carguen los dos.
 - **URL con 403:** YouTube mete al azar cerca de un tercio de las respuestas en un
   experimento cuyas URLs Lavalink no puede abrir; insistir con la misma no sirve, así que
   `_cargar` le pide otra a yt-dlp (`INTENTOS_DE_CARGA`).
+- **IPv4/IPv6:** googlevideo ata cada URL a la IP que la pidió. Java prefiere IPv4 y yt-dlp
+  sigue el orden del sistema; si difieren, Lavalink recibe 302/403 en todas. `lavalink.ps1`
+  lo iguala con `-Djava.net.preferIPv6Addresses=system`.
 - **Cliente de YouTube cerrado:** tras 3 fallos pasajeros seguidos de yt-dlp (error
   sin motivo definitivo o salida sin URL, o una URL que Lavalink rechaza en todos sus
   intentos —googlevideo le da 403 aunque yt-dlp la entregue—; los videos bloqueados y
